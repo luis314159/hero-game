@@ -1,5 +1,7 @@
 /** Player progress persisted in localStorage. */
 
+import type { Outfits } from "./looks";
+
 export interface Progress {
   /** Best rune count per level id. A level is completed once it has an entry. */
   best: Record<number, number>;
@@ -12,6 +14,8 @@ export interface Progress {
   character?: string;
   /** The secret code was entered: everything is open. */
   cheat?: boolean;
+  /** Chosen outfit for Fany and Adela. */
+  outfits?: Outfits;
   /** Most Claude tokens picked up in each level. */
   tokens: Record<number, number>;
 }

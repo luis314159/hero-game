@@ -1,4 +1,5 @@
 /** Illustrated characters and the Civic, all facing right. */
+import { lookOf } from "./looks";
 type Ctx = CanvasRenderingContext2D;
 
 export const SPRITE_URL = Object.fromEntries(
@@ -37,6 +38,8 @@ export function drawSprite(ctx: Ctx, name: string, x: number, feet: number, heig
 const HEADS: Record<string, [string, number, number, number]> = {
   fany: ["fany", 160, 0, 120],
   adela: ["adela", 175, 0, 120],
+  "fany-fiesta": ["fany-fiesta", 115, 35, 125],
+  "adela-fiesta": ["adela-fiesta", 45, 50, 105],
   Jupy: ["jupy-sit", 20, 5, 185],
   Jaleita: ["jaleita-sit", 5, 5, 195],
   Yuuki: ["yuuki-sit", 0, 0, 210],
@@ -44,7 +47,9 @@ const HEADS: Record<string, [string, number, number, number]> = {
 };
 
 export function drawHead(ctx: Ctx, who: string, x: number, y: number, size: number): void {
-  const [name, sx, sy, side] = HEADS[who];
+  // Girls show the head of the outfit they are wearing.
+  const worn = who === "fany" || who === "adela" ? lookOf(who).run : "";
+  const [name, sx, sy, side] = HEADS[worn] ?? (worn ? [worn, ...HEADS[who].slice(1)] : HEADS[who]) as [string, number, number, number];
   const img = images[name];
   if (img?.naturalWidth) ctx.drawImage(img, sx, sy, side, side, x, y, size, size);
 }

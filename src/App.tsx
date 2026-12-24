@@ -1,10 +1,12 @@
 /** Screen router: menu (level map, wardrobe, help), game and level-complete. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import heroUrl from "./assets/hero.webp";
 import { Brand } from "./components/Brand";
 import { GameScreen, type Result } from "./components/GameScreen";
 import { Party } from "./components/Party";
 import { Scene } from "./components/Scene";
+import { LOOKS, lookOf, setOutfits, type Girl } from "./game/looks";
+import { SPRITE_URL } from "./game/sprites";
 import { STORY } from "./game/story";
 import { CHARACTERS, portrait, shortName, type Character } from "./game/cast";
 import { LEVELS } from "./game/levels";
@@ -71,9 +73,10 @@ export function App() {
     () => (image ? Object.fromEntries(SKINS.map((s) => [s.id, paintSkin(image, s).toDataURL()])) : {}),
     [image],
   );
+  setOutfits(progress.outfits);
   const friends = useMemo(
     () => Object.fromEntries(CHARACTERS.flatMap((c) => (c.id === "luis" ? [] : [[c.id, portrait(c.id)]]))),
-    [],
+    [progress.outfits],
   );
   const runes = totalRunes(progress);
   const index = screen.name === "menu" ? 0 : screen.index;
@@ -252,6 +255,25 @@ export function App() {
                 </button>
               );
             })}
+            {(["fany", "adela"] as Girl[]).map((girl) => (
+              <Fragment key={girl}>
+                <h2>Atuendos de {shortName(girl)}</h2>
+                {LOOKS[girl].map((look) => {
+                  const on = lookOf(girl).id === look.id;
+                  return (
+                    <button
+                      key={look.id}
+                      className={`tile ${on ? "selected" : ""}`}
+                      onClick={() => setProgress({ ...progress, outfits: { ...progress.outfits, [girl]: look.id } })}
+                    >
+                      <img src={SPRITE_URL[look.run]} alt="" />
+                      <b>{look.name}</b>
+                      <small>{on ? "En uso" : look.blurb}</small>
+                    </button>
+                  );
+                })}
+              </Fragment>
+            ))}
             <h2>Skins de Luis</h2>
             {SKINS.map((s) => {
               const locked = !all && runes < s.cost;

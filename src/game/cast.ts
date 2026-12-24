@@ -1,6 +1,7 @@
 /** The characters that can be played once the game is beaten. */
 import { drawDog } from "./friends";
 import { drawAdela, drawFany } from "./people";
+import { lookOf } from "./looks";
 import { SPRITE_URL } from "./sprites";
 import type { DogName } from "./types";
 
@@ -30,4 +31,4 @@ export function drawFriend(ctx: Ctx, who: Friend, x: number, feet: number, strid
 
 /** Picture for the menu. */
 export const portrait = (who: Friend): string =>
-  SPRITE_URL[who === "fany" || who === "adela" ? who : `${who.toLowerCase()}-sit`];
+  SPRITE_URL[who === "fany" || who === "adela" ? lookOf(who).run : `${who.toLowerCase()}-sit`];

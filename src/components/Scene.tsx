@@ -1,11 +1,12 @@
 /** An animated dialogue scene. Click, tap, space or Enter to advance. */
 import { useCallback, useEffect, useState } from "react";
+import { lookOf } from "../game/looks";
 import { SPRITE_URL } from "../game/sprites";
 import { SPEAKERS, type Line, type Speaker } from "../game/story";
 
 const picture = (who: Speaker, luis: string): string | undefined => {
   if (who === "luis") return luis;
-  if (who === "fany" || who === "adela") return SPRITE_URL[`${who}-fiesta`];
+  if (who === "fany" || who === "adela") return SPRITE_URL[lookOf(who).party];
   return SPRITE_URL[`${who}-sit`];
 };
 
