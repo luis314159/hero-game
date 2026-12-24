@@ -37,10 +37,10 @@ h2 small { display: block; font: 800 12px Archivo, sans-serif; letter-spacing: 3
 .level { display: grid; gap: 4px; align-content: start; text-align: left; padding: 8px 8px 12px; border-radius: 18px; background: #101a3c; border: 2px solid #ffffff14; transition: transform .15s, border-color .15s; }
 .level:hover:not(:disabled) { transform: translateY(-4px); border-color: #4d86ff; }
 .level.next { border-color: #ffd166; box-shadow: 0 0 20px #ffd16655; }
-.level:disabled { opacity: .4; cursor: default; filter: grayscale(.8); }
+.level:disabled { opacity: .6; cursor: default; filter: grayscale(.45); }
 .level b, .level > small { padding: 0 4px; }
 .level > small { color: #9db8ff; }
-.cover { display: block; position: relative; height: 92px; border-radius: 12px; margin-bottom: 4px; }
+.cover { display: block; position: relative; aspect-ratio: 16 / 9; border-radius: 12px; margin-bottom: 4px; }
 .cover em { position: absolute; left: 10px; bottom: 4px; font: 400 34px "Bowlby One", sans-serif; font-style: normal; text-shadow: 0 3px 10px #000a; }
 .tags { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; }
 .tags u { text-decoration: none; font-size: 12px; font-weight: 800; background: #000a; padding: 3px 8px; border-radius: 99px; }
@@ -58,6 +58,15 @@ h2 small { display: block; font: 800 12px Archivo, sans-serif; letter-spacing: 3
 
 .help { background: #101a3c; border-radius: 20px; padding: 8px 24px 20px; color: #dbe4ff; line-height: 1.5; }
 footer { text-align: center; color: #7f95d6; font-size: 14px; padding: 10px; }
+.rotate { display: none; }
+.stage { -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+@media (pointer: coarse) and (orientation: portrait) { .rotate { display: block; font-size: 14px; color: #ffd166; } }
+@media (pointer: coarse) and (max-height: 500px) {
+  .watermark { display: none; }
+  .card { padding: 14px 18px; gap: 6px; max-height: 92dvh; overflow: auto; }
+  .card h2 { font-size: 18px; margin: 0; }
+  .won-hero { height: 90px; }
+}
 .watermark { position: absolute; bottom: 8px; right: 14px; font-weight: 800; font-size: 13px; color: #ffffffaa; text-shadow: 0 1px 4px #000; pointer-events: none; }
 
 .card { display: grid; gap: 12px; justify-items: center; text-align: center; max-width: 440px; width: 100%; padding: 28px; border-radius: 24px; background: #0b1330f2; border: 1px solid #4d86ff88; animation: pop .25s ease-out; }

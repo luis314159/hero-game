@@ -1,0 +1,6 @@
+{
+  "name": "hero-game",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "hero-game.lalmazan.com", "custom_domain": true }]
+}

@@ -27,6 +27,10 @@ interface Props {
 
 type Key = "left" | "right" | "jump";
 
+const TOUCH = window.matchMedia("(pointer: coarse)").matches;
+/** Testing only: ?jugar skips the intro card on this computer. */
+const SKIP_INTRO = location.hostname === "localhost" && new URLSearchParams(location.search).has("jugar");
+
 const KEY_MAP: Record<string, Key> = {
   arrowleft: "left", a: "left", arrowright: "right", d: "right", arrowup: "jump", w: "jump", " ": "jump",
 };
@@ -35,9 +39,9 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const input = useRef({ left: false, right: false, jump: false, jumpPressed: false });
   const pausedRef = useRef(false);
-  const readyRef = useRef(false);
+  const readyRef = useRef(SKIP_INTRO);
   const mutedRef = useRef(false);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(SKIP_INTRO);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [runes, setRunes] = useState(0);
@@ -50,6 +54,10 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
   const number = LEVELS.indexOf(level) + 1;
 
   const start = useCallback(() => {
+    // Phones: use the whole screen where the browser allows it (Android; iPhone ignores it).
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
     readyRef.current = true;
     setReady(true);
   }, []);
@@ -163,7 +171,13 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
       // Smooth camera that looks slightly ahead of the hero.
       const targetX = p.x - cam.viewW * (level.drive ? 0.26 : 0.42) + p.facing * 46;
       cam.x += (Math.max(0, Math.min(level.width - cam.viewW, targetX)) - cam.x) * Math.min(1, dt * (level.drive ? 9 : 5.5));
-      const targetY = Math.max(540 - cam.viewH, Math.min(40, 620 - cam.viewH, p.y - cam.viewH * 0.5));
+      const tall = cam.viewH > cam.viewW;
+      const targetY = tall
+        ? Math.min(p.y - cam.viewH * 0.45, 462 - cam.viewH * 0.66)
+        : TOUCH
+          ? // Phone held sideways: keep the ground above the buttons.
+            Math.min(p.y - cam.viewH * 0.3, 462 - cam.viewH * 0.62)
+          : Math.max(540 - cam.viewH, Math.min(40, 620 - cam.viewH, p.y - cam.viewH * 0.5));
       cam.y += (targetY - cam.y) * Math.min(1, dt * 4);
       shake = Math.max(0, shake - dt);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -191,7 +205,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
   });
 
   return (
-    <div className="stage">
+    <div className="stage" onContextMenu={(e) => e.preventDefault()}>
       <canvas ref={canvasRef} aria-label={level.name} />
       <header className="hud">
         <span className="pill">◆ {runes} / {level.runes.length}</span>
@@ -229,10 +243,11 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
             <small className="virtue">{level.virtue}</small>
             <h2>{number}. {level.name}</h2>
             <p>{level.hint}</p>
+            <p className="rotate">📱 Se ve mejor con el celular acostado</p>
             {level.flying ? (
-              <p className="keys">Toca espacio varias veces para volar · → acelera</p>
+              <p className="keys">{TOUCH ? "Toca SALTA varias veces para volar · ▶ acelera" : "Toca espacio varias veces para volar · → acelera"}</p>
             ) : (
-              level.drive && <p className="keys">Salta: espacio · Acelera: → · Frena: ←</p>
+              level.drive && <p className="keys">{TOUCH ? "SALTA brinca · ▶ acelera · ◀ frena" : "Salta: espacio · Acelera: → · Frena: ←"}</p>
             )}
             {level.doubleJump && <p className="keys">Tienes doble salto</p>}
             {level.dog && <p className="keys">🐾 {level.dog.name} te espera en este nivel</p>}

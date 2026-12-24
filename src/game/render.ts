@@ -21,6 +21,7 @@ type Ctx = CanvasRenderingContext2D;
 const photos: Record<"lake" | "forest", HTMLImageElement> = { lake: new Image(), forest: new Image() };
 photos.lake.src = lakeUrl;
 photos.forest.src = forestUrl;
+export const photosReady = Promise.all([photos.lake.decode(), photos.forest.decode()]).catch(() => undefined);
 
 /** Deterministic pseudo-random number in [0, 1) used to scatter scenery. */
 const seeded = (n: number): number => {
@@ -209,7 +210,7 @@ function drawBackground(ctx: Ctx, theme: Theme, cam: Camera, t: number): void {
 function drawPlatform(ctx: Ctx, theme: Theme, r: Platform, t: number): void {
   if (r.type === "ground") {
     ctx.fillStyle = theme.soil;
-    ctx.fillRect(r.x, r.y, r.w, 640 - r.y);
+    ctx.fillRect(r.x, r.y, r.w, 1800);
     box(ctx, theme.grass, r.x - 3, r.y - 8, r.w + 6, 22, 10);
   } else if (r.type === "stone" || r.type === "boulder") {
     box(ctx, "#7d7060", r.x, r.y, r.w, r.h, r.type === "boulder" ? 40 : 14);

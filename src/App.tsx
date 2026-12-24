@@ -1,13 +1,12 @@
 /** Screen router: menu (level map, wardrobe, help), game and level-complete. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import heroUrl from "./assets/hero.webp";
-import forestUrl from "./assets/photos/forest.webp";
-import lakeUrl from "./assets/photos/lake.webp";
 import { Brand } from "./components/Brand";
 import { GameScreen, type Result } from "./components/GameScreen";
 import { LEVELS } from "./game/levels";
 import { SKINS, paintSkin } from "./game/skins";
 import { clock, emptyProgress, loadProgress, saveProgress, stars, totalRunes } from "./game/storage";
+import { thumbnails } from "./game/thumbnail";
 import type { Level } from "./game/types";
 
 type Screen = { name: "menu" } | { name: "game"; index: number } | { name: "won"; index: number; result: Result };
@@ -15,7 +14,6 @@ type Tab = "map" | "skins" | "help";
 
 /** Testing shortcut, only on this computer: ?todos opens everything and saves nothing. */
 const UNLOCK_ALL = location.hostname === "localhost" && new URLSearchParams(location.search).has("todos");
-const PHOTOS = { lake: lakeUrl, forest: forestUrl };
 const TOTAL = LEVELS.reduce((sum, l) => sum + l.runes.length, 0);
 const CHAPTERS = [
   { name: "Los comienzos", from: 0, to: 5 },
@@ -25,13 +23,16 @@ const CHAPTERS = [
 ];
 const TABS: [Tab, string][] = [["map", "Mapa"], ["skins", "Skins"], ["help", "Cómo jugar"]];
 
-const cover = (level: Level): string =>
-  level.theme.photo
-    ? `url(${PHOTOS[level.theme.photo]}) center / cover`
-    : `linear-gradient(160deg, ${level.theme.sky[0]}, ${level.theme.sky[1]} 55%, ${level.theme.ridge})`;
+/** Gradient shown while the cover is being drawn. */
+const sky = (level: Level): string =>
+  `linear-gradient(160deg, ${level.theme.sky[0]}, ${level.theme.sky[1]} 55%, ${level.theme.ridge})`;
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>({ name: "menu" });
+  const [screen, setScreen] = useState<Screen>(() => {
+    // ?todos&nivel=3 jumps straight into a level while testing.
+    const level = Number(new URLSearchParams(location.search).get("nivel"));
+    return UNLOCK_ALL && LEVELS[level - 1] ? { name: "game", index: level - 1 } : { name: "menu" };
+  });
   const [tab, setTab] = useState<Tab>("map");
   const [progress, setProgress] = useState(loadProgress);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
@@ -41,6 +42,10 @@ export function App() {
     img.onload = () => setImage(img);
     img.src = heroUrl;
   }, []);
+  const [covers, setCovers] = useState<Record<number, string>>({});
+  useEffect(() => {
+    if (image) void thumbnails(LEVELS, paintSkin(image, SKINS[1])).then(setCovers);
+  }, [image]);
   useEffect(() => {
     if (!UNLOCK_ALL) saveProgress(progress);
   }, [progress]);
@@ -173,7 +178,7 @@ export function App() {
                   const time = progress.time[level.id];
                   return (
                     <button key={level.id} className={`level ${i === pending ? "next" : ""}`} disabled={!open} onClick={() => play(i)}>
-                      <span className="cover" style={{ background: cover(level) }}>
+                      <span className="cover" style={{ background: covers[level.id] ? `url(${covers[level.id]}) center / cover` : sky(level) }}>
                         <em>{open ? i + 1 : "🔒"}</em>
                         <span className="tags">
                           {level.drive && <u>🚗</u>}

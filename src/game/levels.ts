@@ -416,7 +416,7 @@ const ALL: Level[] = [
     id: 19, name: "Carrera contra el OVNI", virtue: "Gozo", hint: "El Civic vuela. ¡Gánale al alien!",
     verse: "«Corred de tal manera que lo obtengáis» — 1 Corintios 9:24",
     width: 7600, flagX: 7300, theme: space, drive: 430, flying: true, passenger: true,
-    rival: 385, gravity: 0.55, thorns: [], platforms: [],
+    rival: 400, gravity: 0.55, thorns: [], platforms: [],
     hazards: [
       hazard("meteor", 1100, 120, 30), hazard("meteor", 1800, 340, 34),
       hazard("meteor", 2600, 220, 30, { axis: "y", range: 140, period: 3 }),
@@ -424,6 +424,8 @@ const ALL: Level[] = [
       hazard("meteor", 4500, 230, 32, { axis: "y", range: 160, period: 2.4 }),
       hazard("meteor", 5400, 340, 40), hazard("meteor", 6200, 140, 40),
       hazard("meteor", 6800, 250, 30, { axis: "y", range: 130, period: 2 }),
+      // Low rocks: staying on the floor loses the race.
+      ...[1450, 2200, 3050, 4050, 4950, 5850, 6550].map((x) => hazard("meteor", x, 415, 30)),
     ],
     runes: [
       { x: 900, y: 250 }, { x: 1800, y: 180 }, { x: 2900, y: 320 },
