@@ -1,6 +1,7 @@
 /** Runs the game loop for one level and renders HUD, intro card, pause and touch controls. */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { playSound, startMusic } from "../game/audio";
+import { Brand } from "./Brand";
 import { burst, drawParticles, type Particle } from "../game/fx";
 import { MAX_HEARTS, createWorld, step } from "../game/physics";
 import { PICKUP_TEXT } from "../game/pickups";
@@ -213,6 +214,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
       </header>
       <div className="track"><i style={{ width: `${progress}%` }} /></div>
       {toast.id > 0 && <div key={toast.id} className="toast">{toast.text}</div>}
+      <span className="watermark">Luis Almazán</span>
       <div className="touch">
         <div>
           <button {...touch("left")} aria-label="Izquierda">◀</button>
@@ -223,6 +225,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
       {!ready && !paused && (
         <div className="modal">
           <div className="card">
+            <Brand small />
             <small className="virtue">{level.virtue}</small>
             <h2>{number}. {level.name}</h2>
             <p>{level.hint}</p>

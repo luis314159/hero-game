@@ -13,16 +13,16 @@ export interface Progress {
 }
 
 const KEY = "hero-game-progress";
-const empty = (): Progress => ({ best: {}, time: {}, clean: {}, tokens: {}, skin: "original" });
+export const emptyProgress = (): Progress => ({ best: {}, time: {}, clean: {}, tokens: {}, skin: "original" });
 
 export function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...empty(), ...JSON.parse(raw) };
+    if (raw) return { ...emptyProgress(), ...JSON.parse(raw) };
   } catch {
     // Storage may be unavailable (private mode); start fresh.
   }
-  return empty();
+  return emptyProgress();
 }
 
 export function saveProgress(progress: Progress): void {

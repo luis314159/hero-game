@@ -1,20 +1,29 @@
-/** Screen router: menu (level map and wardrobe), game and level-complete. */
+/** Screen router: menu (level map, wardrobe, help), game and level-complete. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import heroUrl from "./assets/hero.webp";
 import forestUrl from "./assets/photos/forest.webp";
 import lakeUrl from "./assets/photos/lake.webp";
+import { Brand } from "./components/Brand";
 import { GameScreen, type Result } from "./components/GameScreen";
 import { LEVELS } from "./game/levels";
 import { SKINS, paintSkin } from "./game/skins";
-import { clock, loadProgress, saveProgress, stars, totalRunes } from "./game/storage";
+import { clock, emptyProgress, loadProgress, saveProgress, stars, totalRunes } from "./game/storage";
 import type { Level } from "./game/types";
 
 type Screen = { name: "menu" } | { name: "game"; index: number } | { name: "won"; index: number; result: Result };
+type Tab = "map" | "skins" | "help";
 
-/** Add ?todos to the address to try any level and skin. */
-const UNLOCK_ALL = new URLSearchParams(location.search).has("todos");
+/** Testing shortcut, only on this computer: ?todos opens everything and saves nothing. */
+const UNLOCK_ALL = location.hostname === "localhost" && new URLSearchParams(location.search).has("todos");
 const PHOTOS = { lake: lakeUrl, forest: forestUrl };
 const TOTAL = LEVELS.reduce((sum, l) => sum + l.runes.length, 0);
+const CHAPTERS = [
+  { name: "Los comienzos", from: 0, to: 5 },
+  { name: "Ruedas y ritmo", from: 5, to: 11 },
+  { name: "Con Fany y la familia", from: 11, to: 17 },
+  { name: "El futuro y la cima", from: 17, to: LEVELS.length },
+];
+const TABS: [Tab, string][] = [["map", "Mapa"], ["skins", "Skins"], ["help", "Cómo jugar"]];
 
 const cover = (level: Level): string =>
   level.theme.photo
@@ -23,6 +32,7 @@ const cover = (level: Level): string =>
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "menu" });
+  const [tab, setTab] = useState<Tab>("map");
   const [progress, setProgress] = useState(loadProgress);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
 
@@ -31,7 +41,9 @@ export function App() {
     img.onload = () => setImage(img);
     img.src = heroUrl;
   }, []);
-  useEffect(() => saveProgress(progress), [progress]);
+  useEffect(() => {
+    if (!UNLOCK_ALL) saveProgress(progress);
+  }, [progress]);
 
   const skin = SKINS.find((s) => s.id === progress.skin) ?? SKINS[0];
   const hero = useMemo(() => (image ? paintSkin(image, skin) : null), [image, skin]);
@@ -42,6 +54,13 @@ export function App() {
   const heroSrc = wardrobe[skin.id] ?? heroUrl;
   const runes = totalRunes(progress);
   const index = screen.name === "menu" ? 0 : screen.index;
+
+  const passed = (level: Level): boolean => progress.best[level.id] !== undefined;
+  const pending = LEVELS.findIndex((level) => !passed(level));
+  const done = LEVELS.filter(passed).length;
+  const starCount = LEVELS.reduce((sum, l) => sum + stars(progress, l.id, l.runes.length), 0);
+  const tokenCount = Object.values(progress.tokens).reduce((a, b) => a + b, 0);
+  const next = pending < 0 ? LEVELS.length - 1 : pending;
 
   const win = useCallback(
     ({ runes: got, seconds, falls, tokens }: Result) => {
@@ -58,6 +77,7 @@ export function App() {
     [index],
   );
   const toMenu = useCallback(() => setScreen({ name: "menu" }), []);
+  const play = (i: number) => setScreen({ name: "game", index: i });
 
   if (screen.name === "game") {
     return (
@@ -77,6 +97,13 @@ export function App() {
     const last = index === LEVELS.length - 1;
     const { runes: got, seconds, falls, tokens } = screen.result;
     const earned = 1 + Number(got === level.runes.length) + Number(falls === 0);
+    const title = last
+      ? "¡Llegaron juntos a la cima!"
+      : level.goal === "adela"
+        ? "¡Encontraste a la mensa de Adela!"
+        : level.goal
+          ? "¡Rescataste a Fany! ❤"
+          : `¡Nivel ${index + 1} completado!`;
     return (
       <main className="page center">
         <div className="confetti" aria-hidden>
@@ -87,66 +114,125 @@ export function App() {
         <div className="card">
           <img className="won-hero" src={heroSrc} alt="" />
           <div className="stars big-stars">{"★".repeat(earned)}<span>{"★".repeat(3 - earned)}</span></div>
-          <h2>{last ? "¡Llegaron juntos a la cima!" : level.goal === "adela" ? "¡Encontraste a la mensa de Adela!" : level.goal ? "¡Rescataste a Fany! ❤" : `¡Nivel ${index + 1} completado!`}</h2>
+          <h2>{title}</h2>
           <p><strong>{level.virtue}.</strong> {level.verse}</p>
           <p>◆ {got}/{level.runes.length} · ⏱ {clock(seconds)} · Caídas {falls} · ✳ {tokens}</p>
           {last && <p>¡Viva Cristo Rey!</p>}
-          {!last && <button className="big" onClick={() => setScreen({ name: "game", index: index + 1 })}>Siguiente nivel</button>}
-          <button className="ghost" onClick={() => setScreen({ name: "game", index })}>Repetir</button>
+          {!last && <button className="big" onClick={() => play(index + 1)}>Siguiente nivel</button>}
+          <button className="ghost" onClick={() => play(index)}>Repetir</button>
           <button className="ghost" onClick={toMenu}>Menú</button>
+          <Brand small />
         </div>
       </main>
     );
   }
 
   return (
-    <main className="page menu">
-      <section className="preview">
-        <h1>Hero <span>Game</span></h1>
-        <p>Levántate, hombre de fe: corre, salta y no te rindas.</p>
-        <img src={heroSrc} alt={`Skin ${skin.name}`} />
-        <p className="count">◆ {runes} / {TOTAL} runas · ✳ {Object.values(progress.tokens).reduce((a, b) => a + b, 0)} tokens</p>
-      </section>
-      <section>
-        <h2>Niveles</h2>
-        <div className="levels">
-          {LEVELS.map((level, i) => {
-            const locked = !UNLOCK_ALL && i > 0 && progress.best[LEVELS[i - 1].id] === undefined;
-            const n = stars(progress, level.id, level.runes.length);
-            const time = progress.time[level.id];
-            return (
-              <button key={level.id} className="level" disabled={locked} onClick={() => setScreen({ name: "game", index: i })}>
-                <span className="cover" style={{ background: cover(level) }}>
-                  <em>{locked ? "🔒" : i + 1}</em>
-                  {level.drive && <u>🚗 Civic</u>}
-                  {level.dog && <u>🐾 {level.dog.name}</u>}
-                </span>
-                <b>{level.name}</b>
-                <small>{level.hint}</small>
-                <small>
-                  <span className="stars">{"★".repeat(n)}<span>{"★".repeat(3 - n)}</span></span>
-                  {time !== undefined && ` · ${clock(time)}`}
-                </small>
-              </button>
-            );
-          })}
-        </div>
-        <h2>Skins</h2>
-        <div className="skins">
-          {SKINS.map((s) => (
-            <button
-              key={s.id}
-              className={`tile ${s.id === skin.id ? "selected" : ""}`}
-              disabled={!UNLOCK_ALL && runes < s.cost}
-              onClick={() => setProgress({ ...progress, skin: s.id })}
-            >
-              {wardrobe[s.id] && <img src={wardrobe[s.id]} alt="" />}
-              <b>{s.name}</b>
-              <small>{!UNLOCK_ALL && runes < s.cost ? `🔒 ${s.cost} runas` : s.id === skin.id ? "En uso" : (s.blurb ?? "Usar")}</small>
+    <main className="page">
+      <div className="shell">
+        <header className="top">
+          <Brand />
+          <a href="https://lalmazan.com" target="_blank" rel="noreferrer">lalmazan.com ↗</a>
+        </header>
+
+        <section className="banner">
+          <div>
+            <small className="kicker">Un juego de Luis Almazán</small>
+            <h1>Hero <span>Game</span></h1>
+            <p>Levántate, hombre de fe: corre, salta y no te rindas.</p>
+            <button className="big play" onClick={() => play(next)}>
+              ▶ {done === 0 ? "Empezar" : pending < 0 ? "Jugar el final" : "Continuar"}
+              <small>Nivel {next + 1} · {LEVELS[next].name}</small>
             </button>
+            <div className="meter"><i style={{ width: `${(done / LEVELS.length) * 100}%` }} /></div>
+            <ul className="stats">
+              <li><b>{done}/{LEVELS.length}</b> niveles</li>
+              <li><b>{starCount}/{LEVELS.length * 3}</b> estrellas</li>
+              <li><b>{runes}/{TOTAL}</b> runas</li>
+              <li><b>{tokenCount}</b> tokens</li>
+            </ul>
+          </div>
+          <img src={heroSrc} alt={`Skin ${skin.name}`} />
+        </section>
+
+        <nav className="tabs">
+          {TABS.map(([id, label]) => (
+            <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
           ))}
-        </div>
-      </section>
+        </nav>
+
+        {tab === "map" &&
+          CHAPTERS.map((chapter, c) => (
+            <section key={chapter.name}>
+              <h2><small>Capítulo {c + 1}</small>{chapter.name}</h2>
+              <div className="levels">
+                {LEVELS.slice(chapter.from, chapter.to).map((level, offset) => {
+                  const i = chapter.from + offset;
+                  const open = UNLOCK_ALL || passed(level) || i === pending;
+                  const n = stars(progress, level.id, level.runes.length);
+                  const time = progress.time[level.id];
+                  return (
+                    <button key={level.id} className={`level ${i === pending ? "next" : ""}`} disabled={!open} onClick={() => play(i)}>
+                      <span className="cover" style={{ background: cover(level) }}>
+                        <em>{open ? i + 1 : "🔒"}</em>
+                        <span className="tags">
+                          {level.drive && <u>🚗</u>}
+                          {level.dog && <u>🐾 {level.dog.name}</u>}
+                        </span>
+                      </span>
+                      <b>{level.name}</b>
+                      <small>{level.hint}</small>
+                      <small>
+                        <span className="stars">{"★".repeat(n)}<span>{"★".repeat(3 - n)}</span></span>
+                        {time !== undefined && ` · ${clock(time)}`}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+
+        {tab === "skins" && (
+          <section className="skins">
+            {SKINS.map((s) => {
+              const locked = !UNLOCK_ALL && runes < s.cost;
+              return (
+                <button
+                  key={s.id}
+                  className={`tile ${s.id === skin.id ? "selected" : ""}`}
+                  disabled={locked}
+                  onClick={() => setProgress({ ...progress, skin: s.id })}
+                >
+                  {wardrobe[s.id] && <img src={wardrobe[s.id]} alt="" />}
+                  <b>{s.name}</b>
+                  <small>{locked ? `🔒 ${s.cost} runas` : s.id === skin.id ? "En uso" : (s.blurb ?? "Usar")}</small>
+                </button>
+              );
+            })}
+          </section>
+        )}
+
+        {tab === "help" && (
+          <section className="help">
+            <p><b>Moverte:</b> flechas o A y D. <b>Saltar:</b> espacio, W o ↑. <b>Pausa:</b> P.</p>
+            <p><b>En el Civic:</b> avanza solo; → acelera, ← frena. Para volar, toca salto varias veces.</p>
+            <p><b>Recoge:</b> Biblia, rosario y cruz (escudo), carne asada (vida), Monster (velocidad), pesas (invencible), guitarra (doble salto), libros, $ y tokens.</p>
+            <p><b>Cuidado:</b> espinas, obstáculos y la ☭ quitan vida.</p>
+            <p>Tu avance se guarda solo en este navegador al terminar cada nivel.</p>
+            <button
+              className="ghost"
+              onClick={() => {
+                if (confirm("¿Borrar todo tu avance y empezar de cero?")) setProgress(emptyProgress());
+              }}
+            >
+              Borrar mi avance
+            </button>
+          </section>
+        )}
+
+        <footer>Hecho por <b>Luis Almazán</b> · ¡Viva Cristo Rey!</footer>
+      </div>
     </main>
   );
 }
