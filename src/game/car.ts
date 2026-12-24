@@ -54,7 +54,7 @@ export function drawFit(ctx: Ctx, t: number): void {
   ctx.restore();
 }
 
-export function drawCar(ctx: Ctx, hero: HTMLCanvasElement | null, spin: number, headlights: boolean, passenger = false): void {
+export function drawCar(ctx: Ctx, hero: HTMLCanvasElement | null, spin: number, headlights: boolean, passenger = false, driver?: (ctx: Ctx) => void): void {
   if (headlights) {
     const beam = ctx.createLinearGradient(80, 0, 330, 0);
     beam.addColorStop(0, "rgba(255,244,190,.55)");
@@ -67,10 +67,11 @@ export function drawCar(ctx: Ctx, hero: HTMLCanvasElement | null, spin: number, 
   // Glass and pillar.
   path(ctx, "#1d2733", "M-56 -46 L-38 -62 Q-26 -66 -6 -66 Q14 -65 29 -55 L41 -46 Z");
   // Driver: the hero's own face.
-  if (hero) {
+  if (driver || hero) {
     ctx.save();
     ctx.clip(new Path2D("M-56 -46 L-38 -62 Q-26 -66 -6 -66 Q14 -65 29 -55 L41 -46 Z"));
-    ctx.drawImage(hero, 455, 0, 200, 200, -4, -70, 30, 30);
+    if (driver) driver(ctx);
+    else if (hero) ctx.drawImage(hero, 455, 0, 200, 200, -4, -70, 30, 30);
     ctx.restore();
   }
   // Fany in the back window: white cap and long hair.

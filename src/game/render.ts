@@ -2,10 +2,11 @@
 import forestUrl from "../assets/photos/forest.webp";
 import lakeUrl from "../assets/photos/lake.webp";
 import { drawCar, drawFit } from "./car";
-import { drawAdela, drawFany } from "./people";
+import { drawFany } from "./people";
 import { drawAlien, drawHeart, drawNahual, drawUfo } from "./characters";
 import { drawBat, drawDog, drawPickup, drawWeb } from "./friends";
 import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
+import { drawFriend, type Character, type Friend } from "./cast";
 import type { DogName, Hazard, Platform, Theme } from "./types";
 
 export const PACK: DogName[] = ["Yuuki", "Jupy", "Jaleita", "Lobito"];
@@ -330,7 +331,7 @@ function drawStorm(ctx: Ctx, chaseX: number, cam: Camera, t: number): void {
 /** Recent hero positions, so the companion can follow them. */
 const trail: { x: number; feet: number; t: number; facing: 1 | -1 }[] = [];
 
-export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasElement | null, last: boolean): void {
+export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasElement | null, last: boolean, as: Character = "luis"): void {
   const { level, player: p, time: t } = world;
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
@@ -377,16 +378,34 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   }
 
   const goalX = level.flagX + 26;
+  const drawLuis = (x: number, feet: number, facing: 1 | -1) => {
+    if (!hero) return;
+    const height = 138;
+    const width = height * (hero.width / hero.height);
+    ctx.save();
+    ctx.translate(x, feet);
+    ctx.scale(facing, 1);
+    ctx.drawImage(hero, -width / 2, -height, width, height);
+    ctx.restore();
+  };
+  // Whoever is being played is replaced by Luis wherever they would appear.
+  const friend = (who: Friend, x: number, feet: number, stride: number, facing: 1 | -1) => {
+    if (who === as) drawLuis(x, feet, facing);
+    else drawFriend(ctx, who, x, feet, stride, facing, world.time);
+  };
   if (level.goal) {
     if (level.goal === "adela") {
-      drawAdela(ctx, goalX, 456, t, -1);
+      friend("adela", goalX, 456, 0, -1);
     } else if (level.goal === "fit") {
       ctx.save();
       ctx.translate(goalX + 90, 456);
       drawFit(ctx, t);
       ctx.restore();
     }
-    if (level.goal !== "adela") drawFany(ctx, goalX, 456, 0, -1, t);
+    if (level.goal !== "adela") {
+      if (as === "fany") drawLuis(goalX, 456, -1);
+      else drawFany(ctx, goalX, 456, 0, -1, t);
+    }
     for (let i = 0; i < 3; i++) {
       const rise = (t * 0.6 + i / 3) % 1;
       drawHeart(ctx, goalX - 12 + Math.sin(i * 2 + t * 2) * 16, 335 - rise * 70, 18 * (1 - rise * 0.6));
@@ -419,11 +438,12 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     if (!world.taken.has(index)) drawPickup(ctx, item.kind, item.x, item.y, t);
   });
   if (level.dog && !world.dogFound) {
-    drawDog(ctx, level.dog.name, level.dog.x, 456, 0, -1, true);
+    if (level.dog.name === as) drawLuis(level.dog.x, 456, -1);
+    else drawDog(ctx, level.dog.name, level.dog.x, 456, 0, -1, true);
     ctx.fillStyle = "#fff";
     ctx.font = "800 15px Archivo, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(`¡${level.dog.name}!`, level.dog.x, 366 + Math.sin(t * 4) * 3);
+    ctx.fillText(`¡${level.dog.name === as ? "Luis" : level.dog.name}!`, level.dog.x, 366 + Math.sin(t * 4) * 3);
   }
 
   const feet = p.y + p.h;
@@ -440,9 +460,9 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
       const step = [...trail].reverse().find((q) => q.t <= t - delay) ?? { x: p.x, feet, t, facing: p.facing };
       const x = step.x + p.w / 2 - step.facing * (44 + i * 40);
       const who = followers[i];
-      if (who === "Fany") drawFany(ctx, x, step.feet, step.x / 17, step.facing, 0);
-      else if (who === "Adela") drawAdela(ctx, x, step.feet, t, step.facing, step.x / 17 + 2);
-      else drawDog(ctx, who, x, step.feet, step.x / 14 + i, step.facing);
+      if (who === "Fany") friend("fany", x, step.feet, step.x / 17, step.facing);
+      else if (who === "Adela") friend("adela", x, step.feet, step.x / 17 + 2, step.facing);
+      else friend(who, x, step.feet, step.x / 14 + i, step.facing);
     }
     if (trail.length && trail[trail.length - 1].t > t) trail.length = 0;
     trail.push({ x: p.x, feet, t, facing: p.facing });
@@ -464,7 +484,23 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
         polygon(ctx, "#fff", [[x - 4, -4], [x, 10], [x + 4, -4]]);
       }
     }
-    drawCar(ctx, hero, p.x / 17, level.theme.photo === "forest", level.passenger);
+    const driver =
+      as === "luis"
+        ? undefined
+        : (inside: Ctx) => {
+            // Head and shoulders in the window.
+            const dog = as !== "fany" && as !== "adela";
+            inside.translate(dog ? -12 : 10, dog ? -21 : 22);
+            inside.scale(0.72, 0.72);
+            drawFriend(inside, as, 0, 0, 0, 1, 0);
+          };
+    drawCar(ctx, hero, p.x / 17, level.theme.photo === "forest", level.passenger && as !== "fany", driver);
+  } else if (as !== "luis") {
+    const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
+    const size = as === "fany" || as === "adela" ? 1.1 : 1.35;
+    ctx.translate(p.x + p.w / 2, feet - Math.abs(Math.sin(p.runPhase)) * 5 * running);
+    ctx.scale(size, size);
+    drawFriend(ctx, as, 0, 0, running > 0.05 || !p.grounded ? p.runPhase || 1 : 0, p.facing, t);
   } else if (hero) {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
     const bob = -Math.abs(Math.sin(p.runPhase)) * 6 * running;

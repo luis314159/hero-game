@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { playSound, startMusic } from "../game/audio";
 import { Brand } from "./Brand";
+import { shortName, type Character } from "../game/cast";
 import { burst, drawParticles, type Particle } from "../game/fx";
 import { MAX_HEARTS, createWorld, step } from "../game/physics";
 import { PICKUP_TEXT } from "../game/pickups";
@@ -21,6 +22,7 @@ interface Props {
   level: Level;
   hero: HTMLCanvasElement | null;
   isLast: boolean;
+  character: Character;
   onWin: (result: Result) => void;
   onExit: () => void;
 }
@@ -35,7 +37,8 @@ const KEY_MAP: Record<string, Key> = {
   arrowleft: "left", a: "left", arrowright: "right", d: "right", arrowup: "jump", w: "jump", " ": "jump",
 };
 
-export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
+export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Props) {
+  const dogName = level.dog && (level.dog.name === character ? shortName("luis") : level.dog.name);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const input = useRef({ left: false, right: false, jump: false, jumpPressed: false });
   const pausedRef = useRef(false);
@@ -153,7 +156,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
             shake = 0.3;
             say(level.flying ? "¡Choque!" : world.last === "communism" ? PICKUP_TEXT.communism : "¡El escudo te salvó!");
           }
-          if (event === "dog" && level.dog) say(`¡Encontraste a ${level.dog.name}! Vida completa`);
+          if (event === "dog" && level.dog) say(`¡Encontraste a ${dogName}! Vida completa`);
           if (event === "fall") {
             shake = 0.35;
             burst(particles, "fall", p.x + p.w / 2, p.y + p.h / 2, 22);
@@ -183,7 +186,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.save();
       ctx.translate((Math.random() - 0.5) * shake * 30, (Math.random() - 0.5) * shake * 30);
-      drawWorld(ctx, world, cam, hero, isLast);
+      drawWorld(ctx, world, cam, hero, isLast, character);
       drawParticles(ctx, particles, running ? dt : 0, cam.x, cam.y);
       ctx.restore();
       frame = requestAnimationFrame(loop);
@@ -193,7 +196,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [level, hero, isLast, onWin, attempt]);
+  }, [level, hero, isLast, onWin, attempt, character, dogName]);
 
   const touch = (key: Key) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
@@ -250,7 +253,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
               level.drive && <p className="keys">{TOUCH ? "SALTA brinca · ▶ acelera · ◀ frena" : "Salta: espacio · Acelera: → · Frena: ←"}</p>
             )}
             {level.doubleJump && <p className="keys">Tienes doble salto</p>}
-            {level.dog && <p className="keys">🐾 {level.dog.name} te espera en este nivel</p>}
+            {level.dog && <p className="keys">🐾 {dogName} te espera en este nivel</p>}
             <button className="big" onClick={(e) => { e.currentTarget.blur(); start(); }}>¡Vamos!</button>
           </div>
         </div>

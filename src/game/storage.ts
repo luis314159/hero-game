@@ -8,6 +8,8 @@ export interface Progress {
   /** Levels finished at least once without falling. */
   clean: Record<number, boolean>;
   skin: string;
+  /** Who is being played; only counts once every level is done. */
+  character?: string;
   /** Most Claude tokens picked up in each level. */
   tokens: Record<number, number>;
 }

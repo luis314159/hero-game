@@ -48,6 +48,9 @@ h2 small { display: block; font: 800 12px Archivo, sans-serif; letter-spacing: 3
 .stars span { color: #ffffff2e; }
 .big-stars { font-size: 40px; line-height: 1; }
 
+.skins h2 { grid-column: 1 / -1; margin: 6px 0 0; }
+.skins h2 small { display: block; font-size: 13px; color: #9db8ff; font-weight: 600; }
+.tile:disabled img { filter: brightness(.35); }
 .skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .tile { text-align: center; padding: 10px; border-radius: 16px; background: #101a3c; border: 2px solid #ffffff14; display: grid; gap: 4px; justify-items: center; }
 .tile img { height: 150px; }

@@ -4,6 +4,7 @@ import heroUrl from "./assets/hero.webp";
 import { Brand } from "./components/Brand";
 import { GameScreen, type Result } from "./components/GameScreen";
 import { Party } from "./components/Party";
+import { CHARACTERS, portrait, shortName, type Character } from "./game/cast";
 import { LEVELS } from "./game/levels";
 import { SKINS, paintSkin } from "./game/skins";
 import { clock, emptyProgress, loadProgress, saveProgress, stars, totalRunes } from "./game/storage";
@@ -61,7 +62,10 @@ export function App() {
     () => (image ? Object.fromEntries(SKINS.map((s) => [s.id, paintSkin(image, s).toDataURL()])) : {}),
     [image],
   );
-  const heroSrc = wardrobe[skin.id] ?? heroUrl;
+  const friends = useMemo(
+    () => Object.fromEntries(CHARACTERS.flatMap((c) => (c.id === "luis" ? [] : [[c.id, portrait(c.id)]]))),
+    [],
+  );
   const runes = totalRunes(progress);
   const index = screen.name === "menu" ? 0 : screen.index;
 
@@ -71,6 +75,10 @@ export function App() {
   const starCount = LEVELS.reduce((sum, l) => sum + stars(progress, l.id, l.runes.length), 0);
   const tokenCount = Object.values(progress.tokens).reduce((a, b) => a + b, 0);
   const next = pending < 0 ? LEVELS.length - 1 : pending;
+  const beaten = UNLOCK_ALL || done === LEVELS.length;
+  const character: Character = (beaten && CHARACTERS.find((c) => c.id === progress.character)?.id) || "luis";
+  const luisSrc = wardrobe[skin.id] ?? heroUrl;
+  const heroSrc = character === "luis" ? luisSrc : friends[character];
 
   const win = useCallback(
     ({ runes: got, seconds, falls, tokens }: Result) => {
@@ -96,6 +104,7 @@ export function App() {
         level={LEVELS[index]}
         hero={hero}
         isLast={index === LEVELS.length - 1}
+        character={character}
         onWin={win}
         onExit={toMenu}
       />
@@ -110,9 +119,9 @@ export function App() {
     const title = last
       ? "¡Llegaron juntos a la cima!"
       : level.goal === "adela"
-        ? "¡Encontraste a la mensa de Adela!"
+        ? character === "adela" ? "¡Encontraste a Luis!" : "¡Encontraste a la mensa de Adela!"
         : level.goal
-          ? "¡Rescataste a Fany! ❤"
+          ? `¡Rescataste a ${shortName(character === "fany" ? "luis" : "fany")}! ❤`
           : `¡Nivel ${index + 1} completado!`;
     return (
       <main className="page center">
@@ -128,6 +137,7 @@ export function App() {
           <p><strong>{level.virtue}.</strong> {level.verse}</p>
           <p>◆ {got}/{level.runes.length} · ⏱ {clock(seconds)} · Caídas {falls} · ✳ {tokens}</p>
           {last && <p>¡Viva Cristo Rey!</p>}
+          {last && <p className="keys">🔓 Ya puedes jugar con cualquier personaje: elígelo en la pestaña Skins.</p>}
           {!last && <button className="big" onClick={() => play(index + 1)}>Siguiente nivel</button>}
           <button className="ghost" onClick={() => play(index)}>Repetir</button>
           <button className="ghost" onClick={toMenu}>Menú</button>
@@ -162,7 +172,7 @@ export function App() {
               <li><b>{tokenCount}</b> tokens</li>
             </ul>
           </div>
-          <img src={heroSrc} alt={`Skin ${skin.name}`} />
+          <img src={heroSrc} alt={character === "luis" ? `Skin ${skin.name}` : shortName(character)} />
         </section>
 
         <nav className="tabs">
@@ -205,18 +215,35 @@ export function App() {
 
         {tab === "skins" && (
           <section className="skins">
+            <h2>Personajes{!beaten && <small>Termina los {LEVELS.length} niveles para desbloquearlos</small>}</h2>
+            {CHARACTERS.map((c) => {
+              const locked = !beaten && c.id !== "luis";
+              return (
+                <button
+                  key={c.id}
+                  className={`tile ${c.id === character ? "selected" : ""}`}
+                  disabled={locked}
+                  onClick={() => setProgress({ ...progress, character: c.id })}
+                >
+                  <img src={c.id === "luis" ? luisSrc : friends[c.id]} alt="" />
+                  <b>{c.name}</b>
+                  <small>{locked ? "🔒 Pasa el juego" : c.id === character ? "En uso" : "Usar"}</small>
+                </button>
+              );
+            })}
+            <h2>Skins de Luis</h2>
             {SKINS.map((s) => {
               const locked = !UNLOCK_ALL && runes < s.cost;
               return (
                 <button
                   key={s.id}
-                  className={`tile ${s.id === skin.id ? "selected" : ""}`}
+                  className={`tile ${s.id === skin.id && character === "luis" ? "selected" : ""}`}
                   disabled={locked}
-                  onClick={() => setProgress({ ...progress, skin: s.id })}
+                  onClick={() => setProgress({ ...progress, skin: s.id, character: "luis" })}
                 >
                   {wardrobe[s.id] && <img src={wardrobe[s.id]} alt="" />}
                   <b>{s.name}</b>
-                  <small>{locked ? `🔒 ${s.cost} runas` : s.id === skin.id ? "En uso" : (s.blurb ?? "Usar")}</small>
+                  <small>{locked ? `🔒 ${s.cost} runas` : s.id === skin.id && character === "luis" ? "En uso" : (s.blurb ?? "Usar")}</small>
                 </button>
               );
             })}
