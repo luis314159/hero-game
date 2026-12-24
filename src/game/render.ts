@@ -2,7 +2,7 @@
 import forestUrl from "../assets/photos/forest.webp";
 import lakeUrl from "../assets/photos/lake.webp";
 import { drawCar, drawFit } from "./car";
-import { drawFany } from "./people";
+import { drawFany, nameTag } from "./people";
 import { drawAlien, drawHeart, drawNahual, drawUfo } from "./characters";
 import { drawBat, drawDog, drawPickup, drawWeb } from "./friends";
 import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
@@ -392,6 +392,9 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   const friend = (who: Friend, x: number, feet: number, stride: number, facing: 1 | -1) => {
     if (who === as) drawLuis(x, feet, facing);
     else drawFriend(ctx, who, x, feet, stride, facing, world.time);
+    if (who === "fany" || who === "adela") {
+      nameTag(ctx, who === as ? "Luis" : who === "fany" ? "Fany" : "Adela", x, feet - 138 - (who === as ? 8 : 0));
+    }
   };
   if (level.goal) {
     if (level.goal === "adela") {
@@ -405,6 +408,7 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     if (level.goal !== "adela") {
       if (as === "fany") drawLuis(goalX, 456, -1);
       else drawFany(ctx, goalX, 456, 0, -1, t);
+      nameTag(ctx, as === "fany" ? "Luis" : "Fany", goalX, as === "fany" ? 308 : 318);
     }
     for (let i = 0; i < 3; i++) {
       const rise = (t * 0.6 + i / 3) % 1;
@@ -501,6 +505,7 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     ctx.translate(p.x + p.w / 2, feet - Math.abs(Math.sin(p.runPhase)) * 5 * running);
     ctx.scale(size, size);
     drawFriend(ctx, as, 0, 0, running > 0.05 || !p.grounded ? p.runPhase || 1 : 0, p.facing, t);
+    if (as === "fany" || as === "adela") nameTag(ctx, as === "fany" ? "Fany" : "Adela", 0, -138);
   } else if (hero) {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
     const bob = -Math.abs(Math.sin(p.runPhase)) * 6 * running;

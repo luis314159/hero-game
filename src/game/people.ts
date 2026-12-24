@@ -59,6 +59,21 @@ function shoe(ctx: Ctx, x: number, y: number): void {
   stroke(ctx, "#57545e", 1.4, `M${x - 4} ${y + 4} L${x + 9} ${y + 4}`);
 }
 
+/** A small name label, centred on (x, y). */
+export function nameTag(ctx: Ctx, name: string, x: number, y: number): void {
+  ctx.save();
+  ctx.font = "800 13px Archivo, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 3.5;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = INK;
+  ctx.strokeText(name, x, y);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(name, x, y);
+  ctx.restore();
+}
+
 /** Three-quarter face looking right, with soft cel shading. */
 function face(ctx: Ctx, skin: string, lips: string, brow: string, iris: string): void {
   shape(ctx, "#dda184", "M-2 -98 L-1.5 -88 L5.5 -88 L5.5 -98 Z", 0);

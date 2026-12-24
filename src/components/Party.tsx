@@ -1,7 +1,7 @@
 /** The ending: everyone celebrating together, drawn live. */
 import { useEffect, useRef } from "react";
 import { drawAlien, drawHeart, drawUfo } from "../game/characters";
-import { drawAdela, drawFany } from "../game/people";
+import { drawAdela, drawFany, nameTag } from "../game/people";
 import { drawDog } from "../game/friends";
 import { PACK } from "../game/render";
 
@@ -63,6 +63,8 @@ export function Party({ hero }: { hero: HTMLCanvasElement | null }) {
       };
       person(340, 1.1, () => drawFany(ctx, 0, 0, 0, 1, t));
       person(640, 2.2, () => drawAdela(ctx, 0, 0, t, -1));
+      nameTag(ctx, "Fany", 340, FLOOR + 40);
+      nameTag(ctx, "Adela", 640, FLOOR + 40);
 
       if (hero) {
         const height = 215;
