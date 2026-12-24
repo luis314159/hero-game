@@ -10,6 +10,8 @@ export interface Progress {
   skin: string;
   /** Who is being played; only counts once every level is done. */
   character?: string;
+  /** The secret code was entered: everything is open. */
+  cheat?: boolean;
   /** Most Claude tokens picked up in each level. */
   tokens: Record<number, number>;
 }

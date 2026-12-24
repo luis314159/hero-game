@@ -1,5 +1,6 @@
 /** Tiny synthesized sound effects and music (no audio files). */
 import type { GameEvent } from "./physics";
+import { TRACKS } from "./tracks";
 
 let context: AudioContext | null = null;
 
@@ -34,18 +35,131 @@ export function playSound(event: GameEvent): void {
   else [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.35, i * 0.13));
 }
 
-/** Looping bass line and arpeggio; returns a function that stops it. */
+let noise: AudioBuffer | null = null;
+
+function voice(ctx: AudioContext, out: AudioNode, type: OscillatorType, midi: number, at: number, length: number, volume: number, wobble = 0): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(440 * 2 ** ((midi - 69) / 12), at);
+  if (wobble) {
+    const lfo = ctx.createOscillator();
+    const depth = ctx.createGain();
+    lfo.frequency.value = 5.5;
+    depth.gain.value = wobble;
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(at);
+    lfo.stop(at + length);
+  }
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.linearRampToValueAtTime(volume, at + 0.012);
+  gain.gain.setValueAtTime(volume, at + length * 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(gain).connect(out);
+  osc.start(at);
+  osc.stop(at + length + 0.02);
+}
+
+/** Drum hit from a shaped noise burst, or a falling sine for the kick. */
+function drum(ctx: AudioContext, out: AudioNode, kind: "kick" | "snare" | "hat", at: number): void {
+  const gain = ctx.createGain();
+  if (kind === "kick") {
+    const osc = ctx.createOscillator();
+    osc.frequency.setValueAtTime(150, at);
+    osc.frequency.exponentialRampToValueAtTime(45, at + 0.11);
+    gain.gain.setValueAtTime(0.13, at);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+    osc.connect(gain).connect(out);
+    osc.start(at);
+    osc.stop(at + 0.15);
+    return;
+  }
+  if (!noise) {
+    noise = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const source = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  source.buffer = noise;
+  filter.type = "highpass";
+  filter.frequency.value = kind === "hat" ? 7000 : 1500;
+  const length = kind === "hat" ? 0.035 : 0.13;
+  gain.gain.setValueAtTime(kind === "hat" ? 0.022 : 0.055, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  source.connect(filter).connect(gain).connect(out);
+  source.start(at);
+  source.stop(at + length);
+}
+
+/** Plays the level's tune in a loop; returns a function that stops it. */
 export function startMusic(level: number, isMuted: () => boolean): () => void {
-  const roots = [110, 98, 87.3, 130.8];
-  const shift = 1 + (level % 4) * 0.09;
-  const beat = Math.max(125, 210 - level * 8);
+  const track = TRACKS[level] ?? TRACKS[1];
+  const bar = track.kick.length;
+  const notes = [track.a, track.b].map((part) => part.split(" "));
+  const bass = track.bass.split(" ");
+  // Six- and twelve-step bars are counted in triplets.
+  const unit = 60 / track.bpm / (bar === 12 ? 3 : 4);
+  const pitch = (degree: number): number => {
+    const n = track.scale.length;
+    return track.key + 12 * Math.floor(degree / n) + track.scale[((degree % n) + n) % n];
+  };
   let step = 0;
+  let next = 0;
+  let out: GainNode | null = null;
+
+  const schedule = (ctx: AudioContext, at: number): void => {
+    if (!out) return;
+    const inBar = step % bar;
+    const chord = track.chords[Math.floor(step / bar) % track.chords.length];
+    // Play A, A, B, B so the tune takes a while to repeat.
+    const section = notes[Math.floor(step / (bar * 8)) % 2];
+    const i = step % section.length;
+    const token = section[i];
+    if (token !== "." && token !== "-") {
+      let held = 1;
+      while (section[i + held] === "-") held++;
+      voice(ctx, out, track.lead, pitch(Number(token)), at, unit * held * 0.95, track.lead === "sine" || track.lead === "triangle" ? 0.055 : 0.026, track.wobble);
+    }
+    const low = bass[inBar % bass.length];
+    if (low !== "." && low !== "-") {
+      let held = 1;
+      while (bass[inBar + held] === "-") held++;
+      voice(ctx, out, track.low, pitch(chord + Number(low)) - 12, at, unit * held * 0.9, track.low === "triangle" || track.low === "sine" ? 0.08 : 0.035);
+    }
+    if (track.pad && inBar === 0) {
+      for (const d of [0, 2, 4]) voice(ctx, out, "triangle", pitch(chord + d), at, unit * bar, 0.014);
+    }
+    for (const kind of ["kick", "snare", "hat"] as const) if (track[kind][inBar] === "x") drum(ctx, out, kind, at);
+  };
+
   const timer = window.setInterval(() => {
-    if (isMuted() || document.hidden) return;
-    const root = roots[Math.floor(step / 8) % roots.length] * shift;
-    if (step % 4 === 0) beep(root, 0.3, 0, 0.05, "square");
-    beep(root * [2, 3, 4, 3][step % 4], 0.14, 0, 0.022);
-    step++;
-  }, beat);
-  return () => window.clearInterval(timer);
+    try {
+      context ??= new AudioContext();
+      const ctx = context;
+      if (isMuted() || document.hidden) {
+        out?.disconnect();
+        out = null;
+        next = 0;
+        return;
+      }
+      void ctx.resume();
+      if (!out) {
+        out = ctx.createGain();
+        out.connect(ctx.destination);
+      }
+      if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+      while (next < ctx.currentTime + 0.18) {
+        schedule(ctx, next);
+        next += unit;
+        step++;
+      }
+    } catch {
+      // Audio is optional.
+    }
+  }, 40);
+  return () => {
+    window.clearInterval(timer);
+    out?.disconnect();
+  };
 }

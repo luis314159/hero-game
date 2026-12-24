@@ -4,6 +4,8 @@ import heroUrl from "./assets/hero.webp";
 import { Brand } from "./components/Brand";
 import { GameScreen, type Result } from "./components/GameScreen";
 import { Party } from "./components/Party";
+import { Scene } from "./components/Scene";
+import { STORY } from "./game/story";
 import { CHARACTERS, portrait, shortName, type Character } from "./game/cast";
 import { LEVELS } from "./game/levels";
 import { SKINS, paintSkin } from "./game/skins";
@@ -13,6 +15,9 @@ import type { Level } from "./game/types";
 
 type Screen = { name: "menu" } | { name: "game"; index: number } | { name: "won"; index: number; result: Result };
 type Tab = "map" | "skins" | "help";
+
+/** Typed in "Cómo jugar", it opens every level, skin and character. */
+const SECRET = "VIVACRISTOREY";
 
 /** Testing shortcut, only on this computer: ?todos opens everything and saves nothing. */
 const UNLOCK_ALL = location.hostname === "localhost" && new URLSearchParams(location.search).has("todos");
@@ -41,6 +46,10 @@ export function App() {
   });
   const [tab, setTab] = useState<Tab>("map");
   const [progress, setProgress] = useState(loadProgress);
+  const [told, setTold] = useState(false);
+  const [code, setCode] = useState("");
+  const all = UNLOCK_ALL || Boolean(progress.cheat);
+  const listen = useCallback(() => setTold(true), []);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
 
   useEffect(() => {
@@ -75,7 +84,7 @@ export function App() {
   const starCount = LEVELS.reduce((sum, l) => sum + stars(progress, l.id, l.runes.length), 0);
   const tokenCount = Object.values(progress.tokens).reduce((a, b) => a + b, 0);
   const next = pending < 0 ? LEVELS.length - 1 : pending;
-  const beaten = UNLOCK_ALL || done === LEVELS.length;
+  const beaten = all || done === LEVELS.length;
   const character: Character = (beaten && CHARACTERS.find((c) => c.id === progress.character)?.id) || "luis";
   const luisSrc = wardrobe[skin.id] ?? heroUrl;
   const heroSrc = character === "luis" ? luisSrc : friends[character];
@@ -90,6 +99,7 @@ export function App() {
         time: { ...p.time, [id]: Math.min(seconds, p.time[id] ?? Infinity) },
         clean: { ...p.clean, [id]: p.clean[id] || falls === 0 },
       }));
+      setTold(false);
       setScreen({ name: "won", index, result: { runes: got, seconds, falls, tokens } });
     },
     [index],
@@ -113,6 +123,17 @@ export function App() {
 
   if (screen.name === "won") {
     const level = LEVELS[index];
+    if (!told) {
+      return (
+        <Scene
+          lines={STORY[level.id].outro}
+          luis={luisSrc}
+          title={`¡Misión cumplida! ${level.name}`}
+          background={`linear-gradient(170deg, ${level.theme.sky[0]}, ${level.theme.sky[1]} 60%, ${level.theme.soil})`}
+          onDone={listen}
+        />
+      );
+    }
     const last = index === LEVELS.length - 1;
     const { runes: got, seconds, falls, tokens } = screen.result;
     const earned = 1 + Number(got === level.runes.length) + Number(falls === 0);
@@ -188,7 +209,7 @@ export function App() {
               <div className="levels">
                 {LEVELS.slice(chapter.from, chapter.to).map((level, offset) => {
                   const i = chapter.from + offset;
-                  const open = UNLOCK_ALL || passed(level) || i === pending;
+                  const open = all || passed(level) || i === pending;
                   const n = stars(progress, level.id, level.runes.length);
                   const time = progress.time[level.id];
                   return (
@@ -233,7 +254,7 @@ export function App() {
             })}
             <h2>Skins de Luis</h2>
             {SKINS.map((s) => {
-              const locked = !UNLOCK_ALL && runes < s.cost;
+              const locked = !all && runes < s.cost;
               return (
                 <button
                   key={s.id}
@@ -257,6 +278,20 @@ export function App() {
             <p><b>Recoge:</b> Biblia, rosario y cruz (escudo), carne asada (vida), Monster (velocidad), pesas (invencible), guitarra (doble salto), libros, $ y tokens.</p>
             <p><b>Cuidado:</b> espinas, obstáculos y la ☭ quitan vida.</p>
             <p>Tu avance se guarda solo en este navegador al terminar cada nivel.</p>
+            <form
+              className="code"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (code.replace(/\s/g, "").toUpperCase() === SECRET) {
+                  setProgress({ ...progress, cheat: true });
+                  setCode("");
+                } else alert("Ese código no es. 🙃");
+              }}
+            >
+              <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Código secreto" aria-label="Código secreto" />
+              <button className="ghost" type="submit">Desbloquear</button>
+              {progress.cheat && <b>🔓 ¡Todo desbloqueado!</b>}
+            </form>
             <button
               className="ghost"
               onClick={() => {

@@ -202,9 +202,11 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   p.x = Math.max(6, Math.min(level.width - p.w - 18, p.x + p.vx * dt));
   for (const r of level.platforms) {
     if (!isSolid(r) || !overlaps(p, r)) continue;
-    if (p.vx > 0) p.x = r.x - p.w;
-    else if (p.vx < 0) p.x = r.x + r.w;
-    p.vx = 0;
+    // Push out through the nearest side. Choosing by direction of travel would throw
+    // the hero across the whole block when he clips the edge he is leaving.
+    const left = p.x + p.w / 2 < r.x + r.w / 2;
+    p.x = left ? r.x - p.w : r.x + r.w;
+    if (p.vx > 0 === left) p.vx = 0;
   }
 
   const prevBottom = p.y + p.h;

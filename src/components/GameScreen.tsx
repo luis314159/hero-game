@@ -1,7 +1,9 @@
 /** Runs the game loop for one level and renders HUD, intro card, pause and touch controls. */
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { playSound, startMusic } from "../game/audio";
 import { Brand } from "./Brand";
+import { Scene } from "./Scene";
+import { STORY } from "../game/story";
 import { shortName, type Character } from "../game/cast";
 import { burst, drawParticles, type Particle } from "../game/fx";
 import { MAX_HEARTS, createWorld, step } from "../game/physics";
@@ -33,6 +35,10 @@ const TOUCH = window.matchMedia("(pointer: coarse)").matches;
 /** Testing only: ?jugar skips the intro card on this computer. */
 const SKIP_INTRO = location.hostname === "localhost" && new URLSearchParams(location.search).has("jugar");
 
+const pick = (list: string[]): string => list[Math.floor(Math.random() * list.length)];
+const CHEERS = ["¡Eso!", "¡Ándale!", "¡Fierro, pariente!", "¡Amén!", "¡Qué nivel!", "¡Así se hace!"];
+const PICKUPS_UP = ["¡Arriba, que sí se puede!", "Caer es de humanos, levantarse es de héroes.", "¡Otra vez, sin rajarse!", "Fany dice: ¡tú puedes! ❤", "La mensa se está riendo… demuéstrale."];
+
 const KEY_MAP: Record<string, Key> = {
   arrowleft: "left", a: "left", arrowright: "right", d: "right", arrowup: "jump", w: "jump", " ": "jump",
 };
@@ -55,6 +61,9 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
   const [tokens, setTokens] = useState(0);
   const [toast, setToast] = useState({ text: "", id: 0 });
   const number = LEVELS.indexOf(level) + 1;
+  const [told, setTold] = useState(SKIP_INTRO);
+  const face = useMemo(() => hero?.toDataURL() ?? "", [hero]);
+  const listen = useCallback(() => setTold(true), []);
 
   const start = useCallback(() => {
     // Phones: use the whole screen where the browser allows it (Android; iPhone ignores it).
@@ -113,6 +122,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
     let frame = 0;
     let scale = 1;
     let shake = 0;
+    let halfway = false;
     setRunes(0);
     setSeconds(0);
     setTokens(0);
@@ -146,6 +156,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
           if (event === "rune") {
             setRunes(world.collected.size);
             burst(particles, "rune", p.x + p.w / 2, p.y + p.h / 2, 18);
+            say(world.collected.size === level.runes.length ? "✨ ¡TODAS las runas! ✨" : pick(CHEERS));
           }
           if (event === "jump" || event === "land" || event === "spring") burst(particles, "dust", at.x, at.y, 9);
           if (event === "pickup" && world.last) {
@@ -158,6 +169,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
           }
           if (event === "dog" && level.dog) say(`¡Encontraste a ${dogName}! Vida completa`);
           if (event === "fall") {
+            say(pick(PICKUPS_UP));
             shake = 0.35;
             burst(particles, "fall", p.x + p.w / 2, p.y + p.h / 2, 22);
           }
@@ -169,6 +181,10 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
         setSeconds(Math.floor(world.time));
         setHearts(world.hearts);
         setTokens(world.tokens);
+        if (!halfway && p.x > level.flagX / 2) {
+          halfway = true;
+          say("¡Vas a la mitad! 🔥");
+        }
         setProgress(Math.round(Math.min(1, p.x / level.flagX) * 100));
       }
       // Smooth camera that looks slightly ahead of the hero.
@@ -239,7 +255,16 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
         </div>
         <button className="jump" {...touch("jump")}>SALTA</button>
       </div>
-      {!ready && !paused && (
+      {!ready && !paused && !told && (
+        <Scene
+          lines={STORY[level.id].intro}
+          luis={face}
+          title={`Misión ${number}: ${level.name}`}
+          background={`linear-gradient(170deg, ${level.theme.sky[0]}, ${level.theme.sky[1]} 60%, ${level.theme.soil})`}
+          onDone={listen}
+        />
+      )}
+      {!ready && !paused && told && (
         <div className="modal">
           <div className="card">
             <Brand small />

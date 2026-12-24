@@ -36,6 +36,8 @@ export function pickupsFor(level: Level): Pickup[] {
     x > level.flagX - 260 ||
     level.thorns.some((t) => x > t.x - margin && x < t.x + t.w + margin) ||
     level.signs.some((s) => Math.abs(s.x - x) < 90) ||
+    // Never buried inside a rock.
+    level.platforms.some((p) => (p.type === "stone" || p.type === "boulder") && x > p.x - 30 && x < p.x + p.w + 30) ||
     (level.hazards ?? []).some((h) => Math.abs(h.x - x) < margin + (h.move?.axis === "x" ? h.move.range : 0));
 
   const list: Pickup[] = [];
