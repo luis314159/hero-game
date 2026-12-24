@@ -27,6 +27,9 @@ export function playSound(event: GameEvent): void {
   else if (event === "land") beep(110, 0.08);
   else if (event === "rune") { beep(760, 0.2); beep(1140, 0.25, 0.06); }
   else if (event === "fall") beep(180, 0.25);
+  else if (event === "pickup") beep(900, 0.12, 0, 0.07);
+  else if (event === "hurt") beep(140, 0.3, 0, 0.12, "sawtooth");
+  else if (event === "dog") { beep(500, 0.08, 0, 0.14, "square"); beep(640, 0.1, 0.14, 0.14, "square"); }
   else if (event === "spring") { beep(300, 0.12); beep(600, 0.18, 0.06); }
   else [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.35, i * 0.13));
 }

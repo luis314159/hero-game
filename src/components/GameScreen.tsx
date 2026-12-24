@@ -2,15 +2,18 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { playSound, startMusic } from "../game/audio";
 import { burst, drawParticles, type Particle } from "../game/fx";
-import { createWorld, step } from "../game/physics";
+import { MAX_HEARTS, createWorld, step } from "../game/physics";
+import { PICKUP_TEXT } from "../game/pickups";
 import { drawWorld, type Camera } from "../game/render";
 import { clock } from "../game/storage";
 import type { Level } from "../game/types";
+import { LEVELS } from "../game/levels";
 
 export interface Result {
   runes: number;
   seconds: number;
   falls: number;
+  tokens: number;
 }
 
 interface Props {
@@ -40,6 +43,10 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
   const [seconds, setSeconds] = useState(0);
   const [progress, setProgress] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  const [hearts, setHearts] = useState(MAX_HEARTS);
+  const [tokens, setTokens] = useState(0);
+  const [toast, setToast] = useState({ text: "", id: 0 });
+  const number = LEVELS.indexOf(level) + 1;
 
   const start = useCallback(() => {
     readyRef.current = true;
@@ -96,6 +103,9 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
     let shake = 0;
     setRunes(0);
     setSeconds(0);
+    setTokens(0);
+    setHearts(MAX_HEARTS);
+    const say = (text: string) => setToast((old) => ({ text, id: old.id + 1 }));
 
     const resize = () => {
       const { width, height } = canvas.getBoundingClientRect();
@@ -126,16 +136,27 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
             burst(particles, "rune", p.x + p.w / 2, p.y + p.h / 2, 18);
           }
           if (event === "jump" || event === "land" || event === "spring") burst(particles, "dust", at.x, at.y, 9);
+          if (event === "pickup" && world.last) {
+            if (world.last !== "token") say(PICKUP_TEXT[world.last]);
+            burst(particles, "rune", p.x + p.w / 2, p.y + p.h / 2, world.last === "token" ? 5 : 14);
+          }
+          if (event === "hurt") {
+            shake = 0.3;
+            say(world.last === "money" ? PICKUP_TEXT.money : "¡El escudo te salvó!");
+          }
+          if (event === "dog" && level.dog) say(`¡Encontraste a ${level.dog.name}! Vida completa`);
           if (event === "fall") {
             shake = 0.35;
             burst(particles, "fall", p.x + p.w / 2, p.y + p.h / 2, 22);
           }
         }
         if (world.done) {
-          onWin({ runes: world.collected.size, seconds: Math.floor(world.time), falls: world.falls });
+          onWin({ runes: world.collected.size, seconds: Math.floor(world.time), falls: world.falls, tokens: world.tokens });
           return;
         }
         setSeconds(Math.floor(world.time));
+        setHearts(world.hearts);
+        setTokens(world.tokens);
         setProgress(Math.round(Math.min(1, p.x / level.flagX) * 100));
       }
       // Smooth camera that looks slightly ahead of the hero.
@@ -173,8 +194,10 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
       <canvas ref={canvasRef} aria-label={level.name} />
       <header className="hud">
         <span className="pill">◆ {runes} / {level.runes.length}</span>
-        <span className="pill">⏱ {clock(seconds)}</span>
-        <span className="pill title">{level.id}. {level.name}</span>
+        <span className="pill hearts" aria-label={`${hearts} vidas`}>{"❤".repeat(hearts)}</span>
+        <span className="pill">✳ {tokens}</span>
+        <span className="pill time">⏱ {clock(seconds)}</span>
+        <span className="pill title">{number}. {level.name}</span>
         <button
           className="icon"
           aria-label="Sonido"
@@ -189,6 +212,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
         <button className="icon" aria-label="Pausa" onClick={() => pause(true)}>⏸</button>
       </header>
       <div className="track"><i style={{ width: `${progress}%` }} /></div>
+      {toast.id > 0 && <div key={toast.id} className="toast">{toast.text}</div>}
       <div className="touch">
         <div>
           <button {...touch("left")} aria-label="Izquierda">◀</button>
@@ -200,10 +224,11 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
         <div className="modal">
           <div className="card">
             <small className="virtue">{level.virtue}</small>
-            <h2>{level.id}. {level.name}</h2>
+            <h2>{number}. {level.name}</h2>
             <p>{level.hint}</p>
             {level.drive && <p className="keys">Salta: espacio · Acelera: → · Frena: ←</p>}
             {level.doubleJump && <p className="keys">Tienes doble salto</p>}
+            {level.dog && <p className="keys">🐾 {level.dog.name} te espera en este nivel</p>}
             <button className="big" onClick={(e) => { e.currentTarget.blur(); start(); }}>¡Vamos!</button>
           </div>
         </div>

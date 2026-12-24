@@ -1,0 +1,54 @@
+/** Things found along the way, scattered over the solid ground of every level. */
+import type { Level } from "./types";
+
+export type PickupKind = "token" | "monster" | "asada" | "rosary" | "cross" | "weight" | "guitar" | "math" | "money" | "bat" | "spider";
+
+export interface Pickup {
+  x: number;
+  y: number;
+  kind: PickupKind;
+}
+
+export const PICKUP_TEXT: Record<PickupKind, string> = {
+  token: "+1 token",
+  monster: "Monster blanco: ¡velocidad!",
+  asada: "Carne asada: +1 vida",
+  rosary: "Rosario: escudo",
+  cross: "La cruz: escudo",
+  weight: "Pesas: ¡invencible!",
+  guitar: "Guitarra: doble salto",
+  math: "∫ π Σ: salto lunar",
+  money: "Capitalismo: −1 vida",
+  bat: "Murciélago: a planear",
+  spider: "Sentido arácnido: doble salto",
+};
+
+const ORDER: PickupKind[] = ["monster", "money", "rosary", "bat", "asada", "spider", "math", "money", "guitar", "weight", "money", "cross"];
+const SPACING = 430;
+
+/** Deterministic layout: clear of the start, the finish, signs and obstacles. */
+export function pickupsFor(level: Level): Pickup[] {
+  const busy = (x: number, margin: number): boolean =>
+    x < 380 ||
+    x > level.flagX - 260 ||
+    level.thorns.some((t) => x > t.x - margin && x < t.x + t.w + margin) ||
+    level.signs.some((s) => Math.abs(s.x - x) < 90) ||
+    (level.hazards ?? []).some((h) => Math.abs(h.x - x) < margin + (h.move?.axis === "x" ? h.move.range : 0));
+
+  const list: Pickup[] = [];
+  let next = level.id;
+  for (const p of level.platforms) {
+    if (p.type !== "ground") continue;
+    for (let x = p.x + 160; x < p.x + p.w - 110; x += SPACING) {
+      if (busy(x, 130)) continue;
+      const kind = ORDER[next++ % ORDER.length];
+      list.push({ x, y: p.y - (kind === "money" ? 26 : 62), kind });
+      // A short trail of tokens between power-ups.
+      for (let i = 1; i <= 3; i++) {
+        const tx = x + 105 + i * 46;
+        if (tx < p.x + p.w - 40 && !busy(tx, 60)) list.push({ x: tx, y: p.y - 40, kind: "token" });
+      }
+    }
+  }
+  return list;
+}

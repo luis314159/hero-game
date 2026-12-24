@@ -3,8 +3,11 @@ import forestUrl from "../assets/photos/forest.webp";
 import lakeUrl from "../assets/photos/lake.webp";
 import { drawCar, drawFit } from "./car";
 import { drawAlien, drawFany, drawHeart, drawNahual, drawUfo } from "./characters";
+import { drawAdela, drawBat, drawDog, drawPickup, drawWeb } from "./friends";
 import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
-import type { Hazard, Platform, Theme } from "./types";
+import type { DogName, Hazard, Platform, Theme } from "./types";
+
+const PACK: DogName[] = ["Yuuki", "Jupy", "Jaleita", "Lobito"];
 
 export interface Camera {
   x: number;
@@ -73,6 +76,12 @@ function drawProp(ctx: Ctx, theme: Theme, x: number, base: number, h: number, co
       circle(ctx, "#0d0418", x, base - 80 * n - 42, 24);
       circle(ctx, `hsl(${hue},90%,60%)`, x, base - 80 * n - 42, 6 + Math.abs(Math.sin(t * 8 + i)) * 4);
     }
+  } else if (theme.decoration === "canyon") {
+    // Layered mesa with a flat top.
+    const w = h * 0.9;
+    polygon(ctx, color, [[x - w / 2, base], [x - w * 0.34, base - h * 0.8], [x + w * 0.3, base - h * 0.8], [x + w / 2, base]]);
+    ctx.fillStyle = "rgba(255,220,180,.18)";
+    for (let n = 1; n < 4; n++) ctx.fillRect(x - w * 0.34, base - h * 0.8 + n * h * 0.15, w * 0.66, 5);
   } else if (theme.decoration === "circus") {
     // Striped tent with a pennant.
     const w = h * 0.55;
@@ -299,6 +308,14 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   drawBackground(ctx, level.theme, cam, t);
+  // Night levels get bats in the sky and a web in the corner.
+  if (level.theme.weather === "stars" && level.theme.decoration !== "space") {
+    for (let i = 0; i < 6; i++) {
+      const x = cam.x + ((seeded(i + 40) * cam.viewW + t * (30 + i * 9)) % (cam.viewW + 80)) - 40;
+      drawBat(ctx, x, cam.y + 110 + seeded(i + 90) * 130 + Math.sin(t * 2 + i) * 14, 0.6 + seeded(i) * 0.6, t * 10 + i, "#05030d");
+    }
+    drawWeb(ctx, cam.x, cam.y);
+  }
 
   level.platforms.forEach((base, index) => {
     if (isGone(world, index)) return;
@@ -334,13 +351,15 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
 
   const goalX = level.flagX + 26;
   if (level.goal) {
-    if (level.goal === "fit") {
+    if (level.goal === "adela") {
+      drawAdela(ctx, goalX, 456, t, -1);
+    } else if (level.goal === "fit") {
       ctx.save();
       ctx.translate(goalX + 90, 456);
       drawFit(ctx, t);
       ctx.restore();
     }
-    drawFany(ctx, goalX, 456, 0, -1, t);
+    if (level.goal !== "adela") drawFany(ctx, goalX, 456, 0, -1, t);
     for (let i = 0; i < 3; i++) {
       const rise = (t * 0.6 + i / 3) % 1;
       drawHeart(ctx, goalX - 12 + Math.sin(i * 2 + t * 2) * 16, 335 - rise * 70, 18 * (1 - rise * 0.6));
@@ -369,16 +388,42 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
 
   for (const h of level.hazards ?? []) drawHazard(ctx, platformAt(h, t), t);
 
+  world.pickups.forEach((item, index) => {
+    if (!world.taken.has(index)) drawPickup(ctx, item.kind, item.x, item.y, t);
+  });
+  if (level.dog && !world.dogFound) {
+    drawDog(ctx, level.dog.name, level.dog.x, 456, 0, -1, true);
+    ctx.fillStyle = "#fff";
+    ctx.font = "800 15px Archivo, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`¡${level.dog.name}!`, level.dog.x, 366 + Math.sin(t * 4) * 3);
+  }
+
   const feet = p.y + p.h;
-  if (level.companion) {
+  const dogs = level.pack ? PACK : level.dog && world.dogFound ? [level.dog.name] : [];
+  const followers: ("Fany" | DogName)[] = [...(level.companion ? (["Fany"] as const) : []), ...dogs];
+  if (followers.length) {
     // She follows the path the hero took a moment ago.
-    const step = [...trail].reverse().find((q) => q.t <= t - 0.28) ?? { x: p.x, feet, t, facing: p.facing };
-    drawFany(ctx, step.x + p.w / 2 - step.facing * 46, step.feet, step.x / 17, step.facing, 0);
+    // Each friend follows the path the hero took a little while ago.
+    for (let i = followers.length - 1; i >= 0; i--) {
+      const delay = 0.22 + i * 0.14;
+      const step = [...trail].reverse().find((q) => q.t <= t - delay) ?? { x: p.x, feet, t, facing: p.facing };
+      const x = step.x + p.w / 2 - step.facing * (44 + i * 40);
+      const who = followers[i];
+      if (who === "Fany") drawFany(ctx, x, step.feet, step.x / 17, step.facing, 0);
+      else drawDog(ctx, who, x, step.feet, step.x / 14 + i, step.facing);
+    }
     if (trail.length && trail[trail.length - 1].t > t) trail.length = 0;
     trail.push({ x: p.x, feet, t, facing: p.facing });
-    if (trail.length > 60) trail.shift();
+    if (trail.length > 90) trail.shift();
+  }
+  if (world.strong > 0 || world.shield) {
+    const color = world.strong > 0 ? "200,241,53" : "255,209,102";
+    circle(ctx, `rgba(${color},${0.2 + 0.08 * Math.sin(t * 8)})`, p.x + p.w / 2, p.y + p.h / 2 - (level.drive ? 8 : 14), level.drive ? 92 : 72);
   }
   ctx.save();
+  // Blink during the grace period.
+  ctx.globalAlpha = world.grace > 0 && Math.sin(t * 30) > 0 ? 0.35 : 1;
   if (level.drive) {
     ctx.translate(p.x + p.w / 2, feet);
     ctx.rotate(p.grounded ? 0 : Math.max(-0.2, Math.min(0.22, p.vy / 3200)));

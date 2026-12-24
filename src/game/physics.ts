@@ -1,5 +1,8 @@
 /** Pure game simulation: no DOM, no React, so it can be unit tested. */
+import { pickupsFor, type Pickup, type PickupKind } from "./pickups";
 import type { Hazard, Input, Level, Platform } from "./types";
+
+export const MAX_HEARTS = 5;
 
 export const GRAVITY = 1550;
 export const RUN_SPEED = 315;
@@ -43,9 +46,24 @@ export interface World {
   chaseX: number;
   falls: number;
   done: boolean;
+  pickups: Pickup[];
+  taken: Set<number>;
+  hearts: number;
+  tokens: number;
+  /** Seconds left of each power-up. */
+  boost: number;
+  strong: number;
+  jumps: number;
+  floaty: number;
+  /** Seconds of grace after the shield or a $ hit. */
+  grace: number;
+  shield: boolean;
+  dogFound: boolean;
+  /** The last pickup taken, for the on-screen message. */
+  last: PickupKind | null;
 }
 
-export type GameEvent = "jump" | "land" | "rune" | "fall" | "win" | "spring";
+export type GameEvent = "jump" | "land" | "rune" | "fall" | "win" | "spring" | "pickup" | "hurt" | "dog";
 
 export function createWorld(level: Level): World {
   const size = level.drive ? CAR : RUNNER;
@@ -62,6 +80,18 @@ export function createWorld(level: Level): World {
     chaseX: -CHASE_GAP,
     falls: 0,
     done: false,
+    pickups: pickupsFor(level),
+    taken: new Set(),
+    hearts: MAX_HEARTS,
+    tokens: 0,
+    boost: 0,
+    strong: 0,
+    jumps: 0,
+    floaty: 0,
+    grace: 0,
+    shield: false,
+    dogFound: false,
+    last: null,
   };
 }
 
@@ -87,7 +117,7 @@ function overlaps(p: Player, r: Platform): boolean {
 function steer(world: World, input: Input, dt: number): void {
   const { player: p, level } = world;
   if (level.drive) {
-    const target = level.drive + (input.right ? 90 : 0) - (input.left ? 150 : 0);
+    const target = level.drive + (world.boost > 0 ? 70 : 0) + (input.right ? 90 : 0) - (input.left ? 150 : 0);
     const change = 900 * dt;
     p.vx += Math.max(-change, Math.min(change, target - p.vx));
     return;
@@ -100,7 +130,8 @@ function steer(world: World, input: Input, dt: number): void {
     const friction = (p.grounded ? 2400 : 260) * dt;
     p.vx = Math.abs(p.vx) <= friction ? 0 : p.vx - Math.sign(p.vx) * friction;
   }
-  p.vx = Math.max(-RUN_SPEED, Math.min(RUN_SPEED, p.vx));
+  const max = world.boost > 0 ? RUN_SPEED * 1.25 : RUN_SPEED;
+  p.vx = Math.max(-max, Math.min(max, p.vx));
 }
 
 /** Advance the world by `dt` seconds and return what happened during this step. */
@@ -108,7 +139,8 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   if (world.done) return [];
   const events: GameEvent[] = [];
   const { level, player: p } = world;
-  const gravity = GRAVITY * (level.gravity ?? 1);
+  const gravity = GRAVITY * (level.gravity ?? 1) * (world.floaty > 0 ? 0.7 : 1);
+  for (const key of ["boost", "strong", "jumps", "floaty", "grace"] as const) world[key] = Math.max(0, world[key] - dt);
   const before = world.time;
   world.time += dt;
 
@@ -191,7 +223,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
 
   if (p.grounded && standing !== null) {
     const s: Platform = standing;
-    if (level.doubleJump) p.airJumps = 1;
+    if (level.doubleJump || world.jumps > 0) p.airJumps = 1;
     if (s.type === "spring") {
       p.vy = -SPRING_SPEED;
       p.grounded = false;
@@ -236,8 +268,54 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   if (level.chase && world.time > 1.2) world.chaseX += level.chase * dt;
   const caught = level.chase !== undefined && center < world.chaseX;
 
-  if (p.y > FALL_LIMIT || hitThorns || hitHazard || caught) {
+  world.pickups.forEach((item, index) => {
+    if (world.taken.has(index)) return;
+    const dx = item.x - Math.max(p.x, Math.min(item.x, p.x + p.w));
+    const dy = item.y - Math.max(p.y, Math.min(item.y, p.y + p.h));
+    if (Math.hypot(dx, dy) > 18) return;
+    world.taken.add(index);
+    world.last = item.kind;
+    if (item.kind === "money") {
+      if (world.strong > 0 || world.grace > 0) return;
+      events.push("hurt");
+      world.grace = 1.2;
+      if (world.shield) world.shield = false;
+      else world.hearts -= 1;
+      return;
+    }
+    events.push("pickup");
+    if (item.kind === "token") world.tokens += 1;
+    else if (item.kind === "monster") world.boost = 4;
+    else if (item.kind === "asada") world.hearts = Math.min(MAX_HEARTS, world.hearts + 1);
+    else if (item.kind === "rosary" || item.kind === "cross") world.shield = true;
+    else if (item.kind === "weight") world.strong = 5;
+    else if (item.kind === "guitar" || item.kind === "spider") world.jumps = 8;
+    else world.floaty = 5;
+  });
+
+  if (level.dog && !world.dogFound && Math.abs(center - level.dog.x) < 46 && p.y + p.h > 420) {
+    world.dogFound = true;
+    world.hearts = MAX_HEARTS;
+    events.push("dog");
+  }
+
+  let hit = (hitThorns || hitHazard) && world.strong === 0 && world.grace === 0;
+  if (hit && world.shield) {
+    world.shield = false;
+    world.grace = 1.4;
+    events.push("hurt");
+    hit = false;
+  }
+
+  if (p.y > FALL_LIMIT || hit || caught || world.hearts <= 0) {
     world.falls += 1;
+    world.hearts -= 1;
+    // Out of lives: back to the beginning of the level.
+    if (world.hearts <= 0) {
+      world.hearts = MAX_HEARTS;
+      p.safeX = 150;
+      p.safeY = GROUND_Y - p.h;
+    }
     Object.assign(p, { x: p.safeX, y: p.safeY, vx: 0, vy: 0, grounded: true, jumpBuffer: 0 });
     world.crumbling.clear();
     world.chaseX = Math.min(world.chaseX, p.safeX - CHASE_GAP);

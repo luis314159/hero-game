@@ -11,6 +11,7 @@ const clone = (w: World): World => ({
   player: { ...w.player },
   collected: new Set(w.collected),
   crumbling: new Map(w.crumbling),
+  taken: new Set(w.taken),
 });
 
 /** Best-first search over held inputs; returns how far it got and whether `goal` was met. */

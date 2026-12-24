@@ -49,6 +49,9 @@ canvas { width: 100%; height: 100%; display: block; touch-action: none; }
 .pill { background: #081c16bb; border-radius: 99px; padding: 8px 14px; font-weight: 800; white-space: nowrap; }
 .pill.title { overflow: hidden; text-overflow: ellipsis; margin-right: auto; }
 .icon { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #081c16bb; flex: none; }
+.hearts { color: #ff5a6e; letter-spacing: 1px; }
+.toast { position: absolute; top: 76px; left: 50%; translate: -50% 0; white-space: nowrap; max-width: 92vw; overflow: hidden; background: #081c16dd; border: 1px solid #7fe3ff66; border-radius: 99px; padding: 8px 18px; font-weight: 800; pointer-events: none; animation: toast 1.8s forwards; }
+@keyframes toast { from { opacity: 0; transform: translateY(-8px); } 12%, 75% { opacity: 1; transform: none; } to { opacity: 0; } }
 .track { position: absolute; top: 60px; left: 14px; right: 14px; height: 5px; border-radius: 9px; background: #081c1666; }
 .track i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #38c8ff, #ffd166); }
 .touch { position: absolute; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: none; justify-content: space-between; align-items: end; z-index: 2; }
@@ -69,7 +72,8 @@ canvas { width: 100%; height: 100%; display: block; touch-action: none; }
   .menu { grid-template-columns: 1fr; }
   .preview { position: static; }
   .preview img { max-height: 34vh; }
-  .pill.title { display: none; }
+  .pill.title, .pill.time { display: none; }
+  .pill { padding: 7px 10px; font-size: 13px; }
   .hud .icon:first-of-type { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .preview img, .card, .confetti i { animation: none; } }

@@ -64,6 +64,14 @@ const desertNight: Theme = {
   sky: ["#050a1f", "#13244a", "#3a2f5e"], ridge: "#3b2b45", trees: ["#2f4a3a", "#1f3328"],
   grass: "#c9a070", soil: "#5a3f38", decoration: "cactus", weather: "stars",
 };
+const canyon: Theme = {
+  sky: ["#5fa8e8", "#b9dcf5", "#f3d9b0"], ridge: "#8a6a86", trees: ["#a8643f", "#6f7f4a"],
+  grass: "#8fbf5a", soil: "#8a4f34", decoration: "canyon", weather: "none",
+};
+const electro: Theme = {
+  sky: ["#020812", "#062a33", "#0b5a52"], ridge: "#04161c", trees: ["#0a3a44", "#0f5560"],
+  grass: "#39ffcf", soil: "#071c22", decoration: "stage", weather: "embers",
+};
 const circus: Theme = {
   sky: ["#6ec6ff", "#bfe6ff", "#fff0c9"], ridge: "#8fd48a", trees: ["#e8485a", "#2f8fd8"],
   grass: "#ffcf4d", soil: "#a4436a", decoration: "circus", weather: "none",
@@ -71,7 +79,7 @@ const circus: Theme = {
 
 export const LEVELS: Level[] = [
   {
-    id: 1, name: "La Cumbre de los Pinos", virtue: "Valentía", hint: "Corre y salta",
+    id: 1, dog: { name: "Yuuki", x: 2560 }, name: "La Cumbre de los Pinos", virtue: "Valentía", hint: "Corre y salta",
     verse: "«Esfuérzate y sé valiente» — Josué 1:9",
     width: 3920, flagX: 3720, theme: forest, thorns: [],
     platforms: [
@@ -120,7 +128,7 @@ export const LEVELS: Level[] = [
     signs: [{ x: 420, y: GROUND_Y, text: "Espera…" }],
   },
   {
-    id: 4, name: "El Valle de Sombra", virtue: "Humildad", hint: "El suelo se desmorona",
+    id: 4, dog: { name: "Jupy", x: 1800 }, name: "El Valle de Sombra", virtue: "Humildad", hint: "El suelo se desmorona",
     verse: "«No temeré mal alguno; porque tú estarás conmigo» — Salmos 23:4",
     width: 4000, flagX: 3770, theme: night,
     thorns: [{ x: 1950, w: 80 }, { x: 3380, w: 80 }],
@@ -187,7 +195,23 @@ export const LEVELS: Level[] = [
     signs: [{ x: 250, y: GROUND_Y, text: "¡Salta 2x!" }],
   },
   {
-    id: 8, name: "El Gym", virtue: "Disciplina", hint: "Esquiva las pesas",
+    id: 17, name: "Tectonik", virtue: "Gozo", hint: "Electro, neón y puro rebote",
+    verse: "«Alabadle con pandero y danza» — Salmos 150:4",
+    width: 4200, flagX: 3960, theme: electro, doubleJump: true, thorns: [],
+    platforms: [
+      ground(-120, 700), spring(470), spring(800), ledge(960, 240, 180), spring(1300),
+      ground(1520, 520), spring(1900), ledge(2200, 220, 160), mover(2500, 280, 150, "y", 80, 2.4),
+      spring(2860), ground(3060, 300), mover(3520, 340, 140, "x", 80, 2.6), ground(3800, 560),
+    ],
+    hazards: [hazard("speaker", 1700, 420, 26), hazard("speaker", 3200, 280, 28, { axis: "y", range: 110, period: 2 })],
+    runes: [
+      { x: 520, y: 210 }, { x: 850, y: 190 }, { x: 1340, y: 190 },
+      { x: 2270, y: 140 }, { x: 2910, y: 190 }, { x: 3590, y: 250 },
+    ],
+    signs: [{ x: 280, y: GROUND_Y, text: "¡Súbele!" }],
+  },
+  {
+    id: 8, dog: { name: "Lobito", x: 2700 }, name: "El Gym", virtue: "Disciplina", hint: "Esquiva las pesas",
     verse: "«Golpeo mi cuerpo, y lo pongo en servidumbre» — 1 Corintios 9:27",
     width: 4600, flagX: 4360, theme: gym, doubleJump: true,
     thorns: [{ x: 1500, w: 60 }],
@@ -261,6 +285,23 @@ export const LEVELS: Level[] = [
     signs: [{ x: 320, y: GROUND_Y, text: "¿Viste eso?" }],
   },
   {
+    id: 16, name: "Las Barrancas", virtue: "Hermandad", hint: "La mensa de Adela se fue al mirador. ¡Ve por ella!",
+    verse: "«El hermano es para el tiempo de angustia» — Proverbios 17:17",
+    width: 4600, flagX: 4320, theme: canyon, goal: "adela", thorns: [{ x: 1700, w: 70 }],
+    platforms: [
+      ground(-120, 760), ledge(780, 390, 150, "stone"), ledge(1060, 320, 150, "stone"),
+      ground(1340, 620), mover(2080, 380, 150, "x", 80, 3.6), ledge(2400, 320, 150, "crumble"),
+      ground(2660, 420), mover(3200, 380, 140, "y", 60, 3), ledge(3470, 310, 150, "stone"),
+      ground(3760, 940),
+    ],
+    hazards: [hazard("rock", 2900, 436, 24)],
+    runes: [
+      { x: 855, y: 320 }, { x: 1135, y: 250 }, { x: 1735, y: 300 },
+      { x: 2475, y: 250 }, { x: 2900, y: 320 }, { x: 3545, y: 240 },
+    ],
+    signs: [{ x: 320, y: GROUND_Y, text: "¿Y la mensa?" }],
+  },
+  {
     id: 12, name: "Modo Luna", virtue: "Asombro", hint: "Gravedad baja y meteoros",
     verse: "«Los cielos cuentan la gloria de Dios» — Salmos 19:1",
     width: 5000, flagX: 4760, theme: moon, gravity: 0.45, thorns: [],
@@ -283,7 +324,7 @@ export const LEVELS: Level[] = [
     signs: [{ x: 300, y: GROUND_Y, text: "¡Flota!" }],
   },
   {
-    id: 13, name: "El Nahual", virtue: "Fortaleza", hint: "Algo te sigue en el bosque…",
+    id: 13, dog: { name: "Jaleita", x: 2250 }, name: "El Nahual", virtue: "Fortaleza", hint: "Algo te sigue en el bosque…",
     verse: "«No temas, porque yo soy contigo» — Isaías 41:10",
     width: 4800, flagX: 4560, theme: night, doubleJump: true, chase: 160, chaser: "nahual",
     thorns: [{ x: 700, w: 70 }, { x: 2900, w: 80 }],
@@ -322,7 +363,7 @@ export const LEVELS: Level[] = [
     signs: [{ x: 300, y: GROUND_Y, text: "¡Fany!" }],
   },
   {
-    id: 15, name: "La Gran Tormenta", virtue: "Perseverancia", hint: "Juntos: ¡que no los alcance!",
+    id: 15, pack: true, name: "La Gran Tormenta", virtue: "Perseverancia", hint: "Con Fany y la manada: ¡que no los alcance!",
     verse: "«Mejores son dos que uno» — Eclesiastés 4:9",
     width: 6200, flagX: 5960, theme: fury, doubleJump: true, chase: 170, companion: true,
     thorns: [{ x: 620, w: 70 }, { x: 2350, w: 80 }, { x: 4700, w: 80 }],

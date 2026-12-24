@@ -8,10 +8,12 @@ export interface Progress {
   /** Levels finished at least once without falling. */
   clean: Record<number, boolean>;
   skin: string;
+  /** Most Claude tokens picked up in each level. */
+  tokens: Record<number, number>;
 }
 
 const KEY = "hero-game-progress";
-const empty = (): Progress => ({ best: {}, time: {}, clean: {}, skin: "original" });
+const empty = (): Progress => ({ best: {}, time: {}, clean: {}, tokens: {}, skin: "original" });
 
 export function loadProgress(): Progress {
   try {

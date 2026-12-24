@@ -32,11 +32,13 @@ export interface Theme {
   trees: [string, string];
   grass: string;
   soil: string;
-  decoration: "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "none";
+  decoration: "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "canyon" | "none";
   weather: "none" | "snow" | "rain" | "stars" | "embers";
   /** Real photo used as the far background. */
   photo?: "lake" | "forest";
 }
+
+export type DogName = "Yuuki" | "Jupy" | "Jaleita" | "Lobito";
 
 export interface Level {
   id: number;
@@ -63,7 +65,11 @@ export interface Level {
   /** What the chasing thing looks like. */
   chaser?: "storm" | "nahual";
   /** What waits at the end instead of a flag. */
-  goal?: "fany" | "fit";
+  goal?: "fany" | "fit" | "adela";
+  /** A dog waiting somewhere in the level; it follows the hero once found. */
+  dog?: { name: DogName; x: number };
+  /** All the dogs run along from the start. */
+  pack?: boolean;
   /** Fany runs along with the hero. */
   companion?: boolean;
   /** Draw the collectibles as little aliens. */

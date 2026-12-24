@@ -44,15 +44,16 @@ export function App() {
   const index = screen.name === "menu" ? 0 : screen.index;
 
   const win = useCallback(
-    ({ runes: got, seconds, falls }: Result) => {
+    ({ runes: got, seconds, falls, tokens }: Result) => {
       const id = LEVELS[index].id;
       setProgress((p) => ({
         ...p,
+        tokens: { ...p.tokens, [id]: Math.max(tokens, p.tokens[id] ?? 0) },
         best: { ...p.best, [id]: Math.max(got, p.best[id] ?? 0) },
         time: { ...p.time, [id]: Math.min(seconds, p.time[id] ?? Infinity) },
         clean: { ...p.clean, [id]: p.clean[id] || falls === 0 },
       }));
-      setScreen({ name: "won", index, result: { runes: got, seconds, falls } });
+      setScreen({ name: "won", index, result: { runes: got, seconds, falls, tokens } });
     },
     [index],
   );
@@ -74,7 +75,7 @@ export function App() {
   if (screen.name === "won") {
     const level = LEVELS[index];
     const last = index === LEVELS.length - 1;
-    const { runes: got, seconds, falls } = screen.result;
+    const { runes: got, seconds, falls, tokens } = screen.result;
     const earned = 1 + Number(got === level.runes.length) + Number(falls === 0);
     return (
       <main className="page center">
@@ -86,9 +87,9 @@ export function App() {
         <div className="card">
           <img className="won-hero" src={heroSrc} alt="" />
           <div className="stars big-stars">{"★".repeat(earned)}<span>{"★".repeat(3 - earned)}</span></div>
-          <h2>{last ? "¡Llegaron juntos a la cima!" : level.goal ? "¡Rescataste a Fany! ❤" : `¡Nivel ${level.id} completado!`}</h2>
+          <h2>{last ? "¡Llegaron juntos a la cima!" : level.goal === "adela" ? "¡Encontraste a la mensa de Adela!" : level.goal ? "¡Rescataste a Fany! ❤" : `¡Nivel ${index + 1} completado!`}</h2>
           <p><strong>{level.virtue}.</strong> {level.verse}</p>
-          <p>◆ {got}/{level.runes.length} · ⏱ {clock(seconds)} · Caídas {falls}</p>
+          <p>◆ {got}/{level.runes.length} · ⏱ {clock(seconds)} · Caídas {falls} · ✳ {tokens}</p>
           {last && <p>¡Viva Cristo Rey!</p>}
           {!last && <button className="big" onClick={() => setScreen({ name: "game", index: index + 1 })}>Siguiente nivel</button>}
           <button className="ghost" onClick={() => setScreen({ name: "game", index })}>Repetir</button>
@@ -104,7 +105,7 @@ export function App() {
         <h1>Hero <span>Game</span></h1>
         <p>Levántate, hombre de fe: corre, salta y no te rindas.</p>
         <img src={heroSrc} alt={`Skin ${skin.name}`} />
-        <p className="count">◆ {runes} / {TOTAL} runas</p>
+        <p className="count">◆ {runes} / {TOTAL} runas · ✳ {Object.values(progress.tokens).reduce((a, b) => a + b, 0)} tokens</p>
       </section>
       <section>
         <h2>Niveles</h2>
@@ -116,8 +117,9 @@ export function App() {
             return (
               <button key={level.id} className="level" disabled={locked} onClick={() => setScreen({ name: "game", index: i })}>
                 <span className="cover" style={{ background: cover(level) }}>
-                  <em>{locked ? "🔒" : level.id}</em>
+                  <em>{locked ? "🔒" : i + 1}</em>
                   {level.drive && <u>🚗 Civic</u>}
+                  {level.dog && <u>🐾 {level.dog.name}</u>}
                 </span>
                 <b>{level.name}</b>
                 <small>{level.hint}</small>

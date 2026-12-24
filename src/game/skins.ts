@@ -17,6 +17,8 @@ export interface Skin {
   cap?: string;
   tie?: string;
   guitar?: string;
+  /** Tectonik crest and neon wristband. */
+  crest?: string;
 }
 
 export const SKINS: Skin[] = [
@@ -26,6 +28,7 @@ export const SKINS: Skin[] = [
   { id: "escenario", name: "Escenario", cost: 10, blurb: "Con la guitarra", shirt: [44, 110, 205], hoodie: [36, 38, 50], jeans: [32, 32, 40], shoes: [30, 26, 24], guitar: "#14151c" },
   { id: "pro", name: "Profesional", cost: 18, blurb: "Saco gris", shirt: [245, 246, 248], hoodie: [160, 164, 172], jeans: [46, 52, 70], shoes: [110, 68, 40], lenses: [90, 100, 115] },
   { id: "graduado", name: "Graduado", cost: 28, blurb: "Traje y corbata", shirt: [240, 242, 245], hoodie: [28, 29, 36], jeans: [28, 29, 36], shoes: [22, 20, 20], tie: "#15161d" },
+  { id: "tectonik", name: "Tectonik", cost: 14, blurb: "Electro 2008", shirt: [30, 30, 36], hoodie: [40, 235, 190], jeans: [40, 38, 52], shoes: [240, 60, 200], lenses: [255, 70, 210], crest: "#ff3fc4" },
   { id: "valiente", name: "Valiente", cost: 36, hoodie: [190, 40, 45], jeans: [45, 45, 55], shoes: [200, 40, 45] },
   { id: "bosque", name: "Centinela", cost: 42, hoodie: [70, 120, 75], jeans: [95, 80, 55], shoes: [60, 100, 60], lenses: [80, 220, 120] },
   { id: "rey", name: "Cristo Rey", cost: 50, hoodie: [245, 240, 225], jeans: [120, 30, 50], shoes: [215, 165, 40], lenses: [255, 200, 60] },
@@ -113,6 +116,11 @@ function drawTie(ctx: CanvasRenderingContext2D, color: string): void {
   ctx.fill(new Path2D("M512 190 L540 194 L534 214 L546 330 L522 372 L508 326 L520 213 Z"));
 }
 
+function drawCrest(ctx: CanvasRenderingContext2D, color: string): void {
+  ctx.fillStyle = color;
+  ctx.fill(new Path2D("M492 52 L482 6 L520 30 L532 0 L556 24 L580 0 L588 28 L622 12 L606 52 C570 36 530 36 492 52 Z"));
+}
+
 /** Return a canvas with the hero painted in the given skin. */
 export function paintSkin(image: HTMLImageElement, skin: Skin): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
@@ -142,5 +150,6 @@ export function paintSkin(image: HTMLImageElement, skin: Skin): HTMLCanvasElemen
   if (skin.tie) drawTie(ctx, skin.tie);
   if (skin.cap) drawCap(ctx, skin.cap);
   if (skin.guitar) drawGuitar(ctx, skin.guitar);
+  if (skin.crest) drawCrest(ctx, skin.crest);
   return canvas;
 }
