@@ -2,8 +2,9 @@
 import forestUrl from "../assets/photos/forest.webp";
 import lakeUrl from "../assets/photos/lake.webp";
 import { drawCar, drawFit } from "./car";
-import { drawAlien, drawFany, drawHeart, drawNahual, drawUfo } from "./characters";
-import { drawAdela, drawBat, drawDog, drawPickup, drawWeb } from "./friends";
+import { drawAdela, drawFany } from "./people";
+import { drawAlien, drawHeart, drawNahual, drawUfo } from "./characters";
+import { drawBat, drawDog, drawPickup, drawWeb } from "./friends";
 import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
 import type { DogName, Hazard, Platform, Theme } from "./types";
 

@@ -1,7 +1,8 @@
 /** The ending: everyone celebrating together, drawn live. */
 import { useEffect, useRef } from "react";
-import { drawAlien, drawFany, drawHeart, drawUfo } from "../game/characters";
-import { drawAdela, drawDog } from "../game/friends";
+import { drawAlien, drawHeart, drawUfo } from "../game/characters";
+import { drawAdela, drawFany } from "../game/people";
+import { drawDog } from "../game/friends";
 import { PACK } from "../game/render";
 
 const W = 960;
