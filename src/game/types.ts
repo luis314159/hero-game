@@ -1,6 +1,6 @@
 /** Shared domain types for levels, player state and input. */
 
-export type PlatformType = "ground" | "wood" | "stone" | "boulder" | "moving" | "crumble";
+export type PlatformType = "ground" | "wood" | "stone" | "boulder" | "moving" | "crumble" | "spring";
 
 export interface Platform {
   x: number;
@@ -8,7 +8,7 @@ export interface Platform {
   w: number;
   h: number;
   type: PlatformType;
-  /** Only for "moving" platforms: oscillation axis, amplitude (px) and period (s). */
+  /** Oscillation axis, amplitude (px) and period (s). */
   move?: { axis: "x" | "y"; range: number; period: number };
 }
 
@@ -17,14 +17,25 @@ export interface Point {
   y: number;
 }
 
+/** A round obstacle that sends the hero back when touched. */
+export interface Hazard {
+  x: number;
+  y: number;
+  r: number;
+  kind: "rock" | "weight" | "meteor" | "speaker" | "clown" | "balloon";
+  move?: { axis: "x" | "y"; range: number; period: number };
+}
+
 export interface Theme {
   sky: [string, string, string];
   ridge: string;
   trees: [string, string];
   grass: string;
   soil: string;
-  decoration: "pine" | "cactus" | "none";
-  weather: "none" | "snow" | "rain" | "stars";
+  decoration: "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "none";
+  weather: "none" | "snow" | "rain" | "stars" | "embers";
+  /** Real photo used as the far background. */
+  photo?: "lake" | "forest";
 }
 
 export interface Level {
@@ -36,11 +47,29 @@ export interface Level {
   width: number;
   flagX: number;
   platforms: Platform[];
-  /** Thorn patches: touching one sends the hero back to the last safe spot. */
+  /** Thorn patches (traffic cones when driving). */
   thorns: { x: number; w: number }[];
+  hazards?: Hazard[];
   runes: Point[];
   signs: (Point & { text: string })[];
   theme: Theme;
+  /** Gravity multiplier. */
+  gravity?: number;
+  doubleJump?: boolean;
+  /** Driving level: the Civic keeps moving forward at this speed. */
+  drive?: number;
+  /** Speed of a wall of storm that chases the hero. */
+  chase?: number;
+  /** What the chasing thing looks like. */
+  chaser?: "storm" | "nahual";
+  /** What waits at the end instead of a flag. */
+  goal?: "fany" | "fit";
+  /** Fany runs along with the hero. */
+  companion?: boolean;
+  /** Draw the collectibles as little aliens. */
+  aliens?: boolean;
+  /** One line shown on the level card. */
+  hint: string;
 }
 
 export interface Input {

@@ -1,8 +1,10 @@
-/** Runs the game loop for one level and renders HUD, pause and touch controls. */
+/** Runs the game loop for one level and renders HUD, intro card, pause and touch controls. */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { playSound } from "../game/audio";
+import { playSound, startMusic } from "../game/audio";
+import { burst, drawParticles, type Particle } from "../game/fx";
 import { createWorld, step } from "../game/physics";
 import { drawWorld, type Camera } from "../game/render";
+import { clock } from "../game/storage";
 import type { Level } from "../game/types";
 
 export interface Result {
@@ -29,16 +31,26 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const input = useRef({ left: false, right: false, jump: false, jumpPressed: false });
   const pausedRef = useRef(false);
+  const readyRef = useRef(false);
   const mutedRef = useRef(false);
+  const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [runes, setRunes] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [progress, setProgress] = useState(0);
   const [attempt, setAttempt] = useState(0);
 
+  const start = useCallback(() => {
+    readyRef.current = true;
+    setReady(true);
+  }, []);
+
   const press = useCallback((key: Key, down: boolean) => {
+    if (down && !readyRef.current) start();
     if (key === "jump" && down && !input.current.jump) input.current.jumpPressed = true;
     input.current[key] = down;
-  }, []);
+  }, [start]);
 
   const pause = useCallback((value: boolean) => {
     pausedRef.current = value;
@@ -70,15 +82,20 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
     };
   }, [press, pause]);
 
+  useEffect(() => startMusic(level.id, () => mutedRef.current || pausedRef.current || !readyRef.current), [level]);
+
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     const world = createWorld(level);
     const cam: Camera = { x: 0, y: 0, viewW: 960, viewH: 540 };
+    const particles: Particle[] = [];
     let last = performance.now();
     let frame = 0;
     let scale = 1;
+    let shake = 0;
     setRunes(0);
+    setSeconds(0);
 
     const resize = () => {
       const { width, height } = canvas.getBoundingClientRect();
@@ -94,28 +111,45 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
     resize();
 
     const loop = (now: number) => {
-      const dt = Math.min(0.033, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.033, (now - last) / 1000));
       last = now;
-      if (!pausedRef.current) {
+      const p = world.player;
+      const running = readyRef.current && !pausedRef.current;
+      if (running) {
+        const at = { x: p.x + p.w / 2, y: p.y + p.h };
         const events = step(world, input.current, dt);
         input.current.jumpPressed = false;
         for (const event of events) {
           if (!mutedRef.current) playSound(event);
-          if (event === "rune") setRunes(world.collected.size);
+          if (event === "rune") {
+            setRunes(world.collected.size);
+            burst(particles, "rune", p.x + p.w / 2, p.y + p.h / 2, 18);
+          }
+          if (event === "jump" || event === "land" || event === "spring") burst(particles, "dust", at.x, at.y, 9);
+          if (event === "fall") {
+            shake = 0.35;
+            burst(particles, "fall", p.x + p.w / 2, p.y + p.h / 2, 22);
+          }
         }
         if (world.done) {
           onWin({ runes: world.collected.size, seconds: Math.floor(world.time), falls: world.falls });
           return;
         }
+        setSeconds(Math.floor(world.time));
+        setProgress(Math.round(Math.min(1, p.x / level.flagX) * 100));
       }
       // Smooth camera that looks slightly ahead of the hero.
-      const p = world.player;
-      const targetX = p.x - cam.viewW * 0.42 + p.facing * 46;
-      cam.x += (Math.max(0, Math.min(level.width - cam.viewW, targetX)) - cam.x) * Math.min(1, dt * 5.5);
+      const targetX = p.x - cam.viewW * (level.drive ? 0.26 : 0.42) + p.facing * 46;
+      cam.x += (Math.max(0, Math.min(level.width - cam.viewW, targetX)) - cam.x) * Math.min(1, dt * (level.drive ? 9 : 5.5));
       const targetY = Math.max(540 - cam.viewH, Math.min(40, 620 - cam.viewH, p.y - cam.viewH * 0.5));
       cam.y += (targetY - cam.y) * Math.min(1, dt * 4);
+      shake = Math.max(0, shake - dt);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.save();
+      ctx.translate((Math.random() - 0.5) * shake * 30, (Math.random() - 0.5) * shake * 30);
       drawWorld(ctx, world, cam, hero, isLast);
+      drawParticles(ctx, particles, running ? dt : 0, cam.x, cam.y);
+      ctx.restore();
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -139,6 +173,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
       <canvas ref={canvasRef} aria-label={level.name} />
       <header className="hud">
         <span className="pill">◆ {runes} / {level.runes.length}</span>
+        <span className="pill">⏱ {clock(seconds)}</span>
         <span className="pill title">{level.id}. {level.name}</span>
         <button
           className="icon"
@@ -153,6 +188,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
         </button>
         <button className="icon" aria-label="Pausa" onClick={() => pause(true)}>⏸</button>
       </header>
+      <div className="track"><i style={{ width: `${progress}%` }} /></div>
       <div className="touch">
         <div>
           <button {...touch("left")} aria-label="Izquierda">◀</button>
@@ -160,6 +196,18 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
         </div>
         <button className="jump" {...touch("jump")}>SALTA</button>
       </div>
+      {!ready && !paused && (
+        <div className="modal">
+          <div className="card">
+            <small className="virtue">{level.virtue}</small>
+            <h2>{level.id}. {level.name}</h2>
+            <p>{level.hint}</p>
+            {level.drive && <p className="keys">Salta: espacio · Acelera: → · Frena: ←</p>}
+            {level.doubleJump && <p className="keys">Tienes doble salto</p>}
+            <button className="big" onClick={(e) => { e.currentTarget.blur(); start(); }}>¡Vamos!</button>
+          </div>
+        </div>
+      )}
       {paused && (
         <div className="modal">
           <div className="card">

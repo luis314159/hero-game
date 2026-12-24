@@ -1,6 +1,10 @@
 /** Canvas drawing for one frame of the world. */
-import { PLAYER_H, PLAYER_W, RUN_SPEED, isGone, platformAt, type World } from "./physics";
-import type { Platform, Theme } from "./types";
+import forestUrl from "../assets/photos/forest.webp";
+import lakeUrl from "../assets/photos/lake.webp";
+import { drawCar, drawFit } from "./car";
+import { drawAlien, drawFany, drawHeart, drawNahual, drawUfo } from "./characters";
+import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
+import type { Hazard, Platform, Theme } from "./types";
 
 export interface Camera {
   x: number;
@@ -10,6 +14,10 @@ export interface Camera {
 }
 
 type Ctx = CanvasRenderingContext2D;
+
+const photos: Record<"lake" | "forest", HTMLImageElement> = { lake: new Image(), forest: new Image() };
+photos.lake.src = lakeUrl;
+photos.forest.src = forestUrl;
 
 /** Deterministic pseudo-random number in [0, 1) used to scatter scenery. */
 const seeded = (n: number): number => {
@@ -39,11 +47,12 @@ function circle(ctx: Ctx, color: string, x: number, y: number, r: number): void 
   ctx.fill();
 }
 
-function drawTree(ctx: Ctx, theme: Theme, x: number, base: number, h: number, color: string): void {
+/** One piece of the middle-distance scenery, standing on `base`. */
+function drawProp(ctx: Ctx, theme: Theme, x: number, base: number, h: number, color: string, i: number, t: number): void {
   if (theme.decoration === "pine") {
-    for (let i = 0; i < 3; i++) {
-      const y = base - h * (0.12 + i * 0.27);
-      const w = h * 0.34 * (1 - i * 0.24);
+    for (let n = 0; n < 3; n++) {
+      const y = base - h * (0.12 + n * 0.27);
+      const w = h * 0.34 * (1 - n * 0.24);
       polygon(ctx, color, [[x - w / 2, y], [x, y - h * 0.42], [x + w / 2, y]]);
     }
     ctx.fillRect(x - h * 0.022, base - h * 0.14, h * 0.044, h * 0.14);
@@ -54,6 +63,55 @@ function drawTree(ctx: Ctx, theme: Theme, x: number, base: number, h: number, co
     box(ctx, color, x - w * 1.8, base - h * 0.66, w * 0.7, h * 0.2, w / 3);
     box(ctx, color, x, base - h * 0.38, w * 2, w * 0.7, w / 3);
     box(ctx, color, x + w * 1.3, base - h * 0.55, w * 0.7, h * 0.2, w / 3);
+  } else if (theme.decoration === "stage") {
+    // Sweeping spotlight above a speaker stack.
+    const sway = Math.sin(t * 1.3 + i) * 90;
+    const hue = (i * 70 + 280) % 360;
+    polygon(ctx, `hsla(${hue},100%,65%,.13)`, [[x, base - 560], [x + sway - 60, base], [x + sway + 60, base]]);
+    for (let n = 0; n < 2; n++) {
+      box(ctx, color, x - 36, base - 80 * (n + 1), 72, 76, 8);
+      circle(ctx, "#0d0418", x, base - 80 * n - 42, 24);
+      circle(ctx, `hsl(${hue},90%,60%)`, x, base - 80 * n - 42, 6 + Math.abs(Math.sin(t * 8 + i)) * 4);
+    }
+  } else if (theme.decoration === "circus") {
+    // Striped tent with a pennant.
+    const w = h * 0.55;
+    const top = base - h * 0.95;
+    for (let n = 0; n < 6; n++) {
+      const a = x - w + (n * w) / 3;
+      polygon(ctx, n % 2 ? "#fff6e6" : color, [[x, top], [a, base - h * 0.5], [a + w / 3, base - h * 0.5]]);
+      ctx.fillStyle = n % 2 ? "#fff6e6" : color;
+      ctx.fillRect(a, base - h * 0.5, w / 3 + 1, h * 0.5);
+    }
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(x - 2, top - 26, 4, 28);
+    polygon(ctx, "#ffd166", [[x + 2, top - 26], [x + 24, top - 19], [x + 2, top - 12]]);
+  } else if (theme.decoration === "gym") {
+    // Rack with a loaded bar.
+    box(ctx, color, x - 50, base - h * 0.75, 10, h * 0.75, 3);
+    box(ctx, color, x + 40, base - h * 0.75, 10, h * 0.75, 3);
+    box(ctx, color, x - 80, base - h * 0.62, 160, 7, 3);
+    for (const side of [-78, -66, 58, 70]) box(ctx, color, x + side, base - h * 0.62 - 26, 9, 58, 4);
+  }
+}
+
+function drawPhoto(ctx: Ctx, image: HTMLImageElement, cam: Camera, dim: boolean): void {
+  if (!image.complete || !image.naturalWidth) return;
+  const h = 600;
+  const w = (image.naturalWidth / image.naturalHeight) * h;
+  const offset = cam.x * 0.22;
+  for (let i = Math.floor(offset / w); i * w - offset < cam.viewW + 4; i++) {
+    const x = cam.x + i * w - offset;
+    ctx.save();
+    // Mirror every other copy so the seams do not show.
+    ctx.translate(i % 2 ? x + w : x, 480 - h);
+    ctx.scale(i % 2 ? -1 : 1, 1);
+    ctx.drawImage(image, 0, 0, w + 1, h);
+    ctx.restore();
+  }
+  if (dim) {
+    ctx.fillStyle = "rgba(8,14,40,.58)";
+    ctx.fillRect(cam.x - 60, cam.y - 80, cam.viewW + 120, cam.viewH + 160);
   }
 }
 
@@ -63,45 +121,63 @@ function drawBackground(ctx: Ctx, theme: Theme, cam: Camera, t: number): void {
   ctx.fillStyle = sky;
   ctx.fillRect(cam.x - 60, cam.y - 80, cam.viewW + 120, cam.viewH + 160);
 
-  const dark = theme.weather === "stars";
-  circle(ctx, dark ? "#e8ecff" : "#fff6cf", cam.x + cam.viewW * 0.8, cam.y + cam.viewH * 0.16, 32);
-
-  const ridge: [number, number][] = [[cam.x - 60, 640]];
-  for (let x = -60; x <= cam.viewW + 150; x += 90) {
-    const world = x + cam.x * 0.4;
-    ridge.push([cam.x + x, 340 - Math.sin(world * 0.004) * 50]);
-  }
-  ridge.push([cam.x + cam.viewW + 150, 640]);
-  polygon(ctx, theme.ridge, ridge);
-
-  [{ par: 0.35, base: 540, size: 150, gap: 100 }, { par: 0.6, base: 620, size: 210, gap: 150 }].forEach((layer, li) => {
-    const start = Math.floor((cam.x * layer.par - 200) / layer.gap);
-    for (let i = start; i < start + Math.ceil((cam.viewW + 400) / layer.gap) + 1; i++) {
-      const x = i * layer.gap + seeded(i * 13 + li) * 44 + cam.x * (1 - layer.par);
-      drawTree(ctx, theme, x, layer.base, layer.size + seeded(i * 29 + li) * 100, theme.trees[li]);
+  if (theme.photo) {
+    drawPhoto(ctx, photos[theme.photo], cam, theme.photo === "forest");
+  } else {
+    const dark = theme.weather === "stars";
+    if (theme.decoration === "space") {
+      circle(ctx, "#2b6fd6", cam.x + cam.viewW * 0.78, cam.y + cam.viewH * 0.22, 62);
+      circle(ctx, "#4fbf7a", cam.x + cam.viewW * 0.78 - 18, cam.y + cam.viewH * 0.2, 22);
+      circle(ctx, "#4fbf7a", cam.x + cam.viewW * 0.78 + 24, cam.y + cam.viewH * 0.27, 14);
+    } else if (theme.decoration !== "gym") {
+      circle(ctx, dark ? "#e8ecff" : "#fff6cf", cam.x + cam.viewW * 0.8, cam.y + cam.viewH * 0.16, 32);
     }
-  });
+
+    const ridge: [number, number][] = [[cam.x - 60, 640]];
+    for (let x = -60; x <= cam.viewW + 150; x += 90) {
+      const world = x + cam.x * 0.4;
+      ridge.push([cam.x + x, 340 - Math.sin(world * 0.004) * 50]);
+    }
+    ridge.push([cam.x + cam.viewW + 150, 640]);
+    polygon(ctx, theme.ridge, ridge);
+
+    const spread = theme.decoration === "stage" || theme.decoration === "gym" ? 2.4 : 1;
+    [{ par: 0.35, base: 540, size: 150, gap: 100 }, { par: 0.6, base: 620, size: 210, gap: 150 }].forEach((layer, li) => {
+      const gap = layer.gap * spread;
+      const start = Math.floor((cam.x * layer.par - 200) / gap);
+      for (let i = start; i < start + Math.ceil((cam.viewW + 400) / gap) + 1; i++) {
+        const x = i * gap + seeded(i * 13 + li) * 44 + cam.x * (1 - layer.par);
+        const base = spread > 1 ? layer.base - 80 : layer.base;
+        // Stage scenery stays faint so it is not mistaken for an obstacle.
+        ctx.globalAlpha = theme.decoration === "stage" ? 0.4 : 1;
+        drawProp(ctx, theme, x, base, layer.size + seeded(i * 29 + li) * 100, theme.trees[li], i + li, t);
+        ctx.globalAlpha = 1;
+      }
+    });
+  }
 
   if (theme.weather === "none") return;
-  const count = theme.weather === "stars" ? 60 : 90;
+  const count = theme.weather === "stars" ? 70 : 90;
   ctx.strokeStyle = "rgba(200,225,255,.55)";
   ctx.lineWidth = 1.5;
   for (let i = 0; i < count; i++) {
-    const speed = theme.weather === "rain" ? 620 : theme.weather === "snow" ? 55 : 0;
+    const speed = { rain: 620, snow: 55, stars: 0, embers: -45 }[theme.weather];
     const x = cam.x + seeded(i) * cam.viewW;
-    const y = cam.y + ((seeded(i + 500) * cam.viewH + t * speed) % cam.viewH);
+    const y = cam.y + ((((seeded(i + 500) * cam.viewH + t * speed) % cam.viewH) + cam.viewH) % cam.viewH);
     if (theme.weather === "rain") {
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x - 5, y + 16);
       ctx.stroke();
+    } else if (theme.weather === "embers") {
+      circle(ctx, `hsla(${30 + seeded(i) * 30},100%,70%,.7)`, x + Math.sin(t + i) * 10, y, 2);
     } else {
       circle(ctx, "rgba(255,255,255,.8)", x, y, theme.weather === "snow" ? 2.6 : 1.4);
     }
   }
 }
 
-function drawPlatform(ctx: Ctx, theme: Theme, r: Platform): void {
+function drawPlatform(ctx: Ctx, theme: Theme, r: Platform, t: number): void {
   if (r.type === "ground") {
     ctx.fillStyle = theme.soil;
     ctx.fillRect(r.x, r.y, r.w, 640 - r.y);
@@ -109,6 +185,11 @@ function drawPlatform(ctx: Ctx, theme: Theme, r: Platform): void {
   } else if (r.type === "stone" || r.type === "boulder") {
     box(ctx, "#7d7060", r.x, r.y, r.w, r.h, r.type === "boulder" ? 40 : 14);
     box(ctx, theme.grass, r.x + 8, r.y - 6, r.w - 16, 12, 6);
+  } else if (r.type === "spring") {
+    const lift = Math.abs(Math.sin(t * 5)) * 3;
+    box(ctx, "#2a2d36", r.x, r.y + 8, r.w, r.h - 8, 4);
+    box(ctx, "#ff4f5e", r.x + 4, r.y - lift, r.w - 8, 10, 5);
+    polygon(ctx, "#ffe66d", [[r.x + r.w / 2 - 10, r.y - 12 - lift], [r.x + r.w / 2, r.y - 26 - lift], [r.x + r.w / 2 + 10, r.y - 12 - lift]]);
   } else {
     const color = r.type === "moving" ? "#5b86a8" : r.type === "crumble" ? "#a8765a" : "#9a6a38";
     box(ctx, color, r.x, r.y, r.w, r.h, 9);
@@ -127,10 +208,58 @@ function drawPlatform(ctx: Ctx, theme: Theme, r: Platform): void {
   }
 }
 
+function drawHazard(ctx: Ctx, h: Hazard, t: number): void {
+  const { x, y, r } = h;
+  if (h.kind === "weight") {
+    box(ctx, "#8b909c", x - r - 8, y - 4, r * 2 + 16, 8, 3);
+    circle(ctx, "#15171c", x, y, r);
+    circle(ctx, "#c8f135", x, y, r * 0.55);
+    circle(ctx, "#15171c", x, y, r * 0.3);
+  } else if (h.kind === "speaker") {
+    circle(ctx, `rgba(255,79,216,${0.25 + 0.2 * Math.sin(t * 8)})`, x, y, r + 10);
+    circle(ctx, "#12061f", x, y, r);
+    circle(ctx, "#ff4fd8", x, y, r * 0.35);
+  } else if (h.kind === "balloon") {
+    ctx.strokeStyle = "#555";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y + r);
+    ctx.lineTo(x + Math.sin(t * 3) * 8, y + r + 34);
+    ctx.stroke();
+    circle(ctx, "#e8485a", x, y, r);
+    circle(ctx, "rgba(255,255,255,.55)", x - r * 0.35, y - r * 0.35, r * 0.2);
+  } else if (h.kind === "clown") {
+    // A plain, smiling circus clown head bouncing on a ball.
+    for (const side of [-1, 1]) circle(ctx, "#ff8a2a", x + side * r * 0.85, y - 4, r * 0.42);
+    circle(ctx, "#ffe9dc", x, y, r * 0.86);
+    polygon(ctx, "#2f8fd8", [[x - r * 0.5, y - r * 0.7], [x, y - r * 1.6], [x + r * 0.5, y - r * 0.7]]);
+    for (const side of [-1, 1]) circle(ctx, "#24303f", x + side * r * 0.3, y - r * 0.18, 3);
+    circle(ctx, "#e8485a", x, y + r * 0.08, r * 0.18);
+    ctx.strokeStyle = "#e8485a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y + r * 0.16, r * 0.42, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+  } else {
+    if (h.kind === "meteor") {
+      circle(ctx, "rgba(255,120,40,.35)", x, y, r + 9 + Math.sin(t * 20) * 3);
+      circle(ctx, "#ff7b2e", x, y, r);
+    }
+    const color = h.kind === "meteor" ? "#5a3426" : "#6f6a66";
+    polygon(ctx, color, Array.from({ length: 9 }, (_, i): [number, number] => {
+      const a = (i / 9) * Math.PI * 2 + (h.kind === "meteor" ? t * 2 : 0);
+      const d = r * (0.8 + seeded(i + r) * 0.25);
+      return [x + Math.cos(a) * d, y + Math.sin(a) * d];
+    }));
+    circle(ctx, "rgba(0,0,0,.25)", x + r * 0.2, y - r * 0.2, r * 0.25);
+  }
+}
+
 function drawGoal(ctx: Ctx, x: number, last: boolean, t: number): void {
   box(ctx, "#7d7060", x - 34, 446, 68, 16, 6);
   if (last) {
     // The final summit is crowned with a cross.
+    circle(ctx, `rgba(255,220,130,${0.2 + 0.08 * Math.sin(t * 3)})`, x, 310, 90);
     box(ctx, "#ffd166", x - 7, 252, 14, 196, 4);
     box(ctx, "#ffd166", x - 40, 292, 80, 14, 4);
     return;
@@ -139,6 +268,31 @@ function drawGoal(ctx: Ctx, x: number, last: boolean, t: number): void {
   const wave = Math.sin(t * 6) * 7;
   polygon(ctx, "#12a5e8", [[x + 3, 256], [x + 82, 274 + wave], [x + 3, 298]]);
 }
+
+function drawStorm(ctx: Ctx, chaseX: number, cam: Camera, t: number): void {
+  if (chaseX < cam.x - 60) return;
+  const wall = ctx.createLinearGradient(chaseX - 200, 0, chaseX + 40, 0);
+  wall.addColorStop(0, "rgba(10,0,8,.96)");
+  wall.addColorStop(1, "rgba(60,0,30,0)");
+  ctx.fillStyle = wall;
+  ctx.fillRect(cam.x - 60, cam.y - 80, chaseX + 100 - cam.x, cam.viewH + 160);
+  for (let i = 0; i < 14; i++) {
+    const y = cam.y + i * (cam.viewH / 13);
+    circle(ctx, "rgba(35,4,22,.85)", chaseX - 40 + Math.sin(t * 3 + i * 2) * 22, y, 46);
+  }
+  if (Math.sin(t * 7) > 0.8) {
+    ctx.strokeStyle = "#ffe9a8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    let x = chaseX - 30;
+    ctx.moveTo(x, cam.y);
+    for (let y = cam.y; y < 460; y += 55) ctx.lineTo((x += (seeded(y + Math.floor(t * 8)) - 0.5) * 50), y);
+    ctx.stroke();
+  }
+}
+
+/** Recent hero positions, so the companion can follow them. */
+const trail: { x: number; feet: number; t: number; facing: 1 | -1 }[] = [];
 
 export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasElement | null, last: boolean): void {
   const { level, player: p, time: t } = world;
@@ -150,12 +304,21 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     if (isGone(world, index)) return;
     const r = platformAt(base, t);
     const shake = world.crumbling.has(index) ? Math.sin(t * 60) * 3 : 0;
-    drawPlatform(ctx, level.theme, { ...r, x: r.x + shake });
+    drawPlatform(ctx, level.theme, { ...r, x: r.x + shake }, t);
   });
 
   for (const thorn of level.thorns) {
-    for (let x = thorn.x; x < thorn.x + thorn.w; x += 14) {
-      polygon(ctx, "#4a2d22", [[x, 456], [x + 7, 430], [x + 14, 456]]);
+    if (level.drive) {
+      // Traffic cones when driving.
+      for (let x = thorn.x; x < thorn.x + thorn.w; x += 26) {
+        polygon(ctx, "#ff6a1f", [[x + 3, 454], [x + 12, 424], [x + 16, 424], [x + 25, 454]]);
+        box(ctx, "#fff", x + 8, 436, 12, 6, 2);
+        box(ctx, "#2a2d36", x, 452, 28, 6, 2);
+      }
+    } else {
+      for (let x = thorn.x; x < thorn.x + thorn.w; x += 14) {
+        polygon(ctx, "#4a2d22", [[x, 456], [x + 7, 430], [x + 14, 456]]);
+      }
     }
   }
 
@@ -169,27 +332,70 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     ctx.fillText(sign.text, sign.x, sign.y - 72);
   }
 
-  drawGoal(ctx, level.flagX + 26, last, t);
+  const goalX = level.flagX + 26;
+  if (level.goal) {
+    if (level.goal === "fit") {
+      ctx.save();
+      ctx.translate(goalX + 90, 456);
+      drawFit(ctx, t);
+      ctx.restore();
+    }
+    drawFany(ctx, goalX, 456, 0, -1, t);
+    for (let i = 0; i < 3; i++) {
+      const rise = (t * 0.6 + i / 3) % 1;
+      drawHeart(ctx, goalX - 12 + Math.sin(i * 2 + t * 2) * 16, 335 - rise * 70, 18 * (1 - rise * 0.6));
+    }
+  } else {
+    drawGoal(ctx, goalX, last, t);
+  }
+
+  if (level.aliens) {
+    for (let i = 0; i < 4; i++) {
+      drawUfo(ctx, 600 + i * 1150 + Math.sin(t * 0.7 + i) * 90, 80 + Math.sin(t * 1.3 + i * 2) * 25, t);
+    }
+  }
 
   level.runes.forEach((rune, index) => {
     if (world.collected.has(index)) return;
     const y = rune.y + Math.sin(t * 2.4 + index) * 7;
+    if (level.aliens) {
+      drawAlien(ctx, rune.x, y, t);
+      return;
+    }
     circle(ctx, "rgba(56,200,255,.28)", rune.x, y, 30);
     polygon(ctx, "#19b8f5", [[rune.x, y - 21], [rune.x + 14, y], [rune.x, y + 21], [rune.x - 14, y]]);
     polygon(ctx, "#e8fbff", [[rune.x, y - 11], [rune.x + 7, y], [rune.x, y + 11], [rune.x - 7, y]]);
   });
 
-  if (hero) {
+  for (const h of level.hazards ?? []) drawHazard(ctx, platformAt(h, t), t);
+
+  const feet = p.y + p.h;
+  if (level.companion) {
+    // She follows the path the hero took a moment ago.
+    const step = [...trail].reverse().find((q) => q.t <= t - 0.28) ?? { x: p.x, feet, t, facing: p.facing };
+    drawFany(ctx, step.x + p.w / 2 - step.facing * 46, step.feet, step.x / 17, step.facing, 0);
+    if (trail.length && trail[trail.length - 1].t > t) trail.length = 0;
+    trail.push({ x: p.x, feet, t, facing: p.facing });
+    if (trail.length > 60) trail.shift();
+  }
+  ctx.save();
+  if (level.drive) {
+    ctx.translate(p.x + p.w / 2, feet);
+    ctx.rotate(p.grounded ? 0 : Math.max(-0.2, Math.min(0.22, p.vy / 3200)));
+    drawCar(ctx, hero, p.x / 17, level.theme.photo === "forest");
+  } else if (hero) {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
     const bob = -Math.abs(Math.sin(p.runPhase)) * 6 * running;
     const height = 138;
     const width = height * (hero.width / hero.height);
-    ctx.save();
-    ctx.translate(p.x + PLAYER_W / 2, p.y + PLAYER_H + bob);
+    ctx.translate(p.x + p.w / 2, feet + bob);
     ctx.scale(p.facing, 1);
     ctx.rotate(p.grounded ? 0.07 * running : Math.max(-0.14, Math.min(0.2, p.vy / 4200)));
     ctx.drawImage(hero, -width / 2, -height, width, height);
-    ctx.restore();
   }
+  ctx.restore();
+
+  if (level.chaser === "nahual") drawNahual(ctx, world.chaseX + 24, 456, t);
+  else if (level.chase) drawStorm(ctx, world.chaseX, cam, t);
   ctx.restore();
 }
