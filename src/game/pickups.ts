@@ -36,6 +36,8 @@ export function pickupsFor(level: Level): Pickup[] {
     x > level.flagX - 260 ||
     level.thorns.some((t) => x > t.x - margin && x < t.x + t.w + margin) ||
     level.signs.some((s) => Math.abs(s.x - x) < 90) ||
+    (level.portals ?? []).some((q) => Math.abs(q.x - x) < 70) ||
+    (level.lasers ?? []).some((l) => Math.abs(l.x - x) < 50) ||
     // Never buried inside a rock.
     level.platforms.some((p) => (p.type === "stone" || p.type === "boulder") && x > p.x - 30 && x < p.x + p.w + 30) ||
     (level.hazards ?? []).some((h) => Math.abs(h.x - x) < margin + (h.move?.axis === "x" ? h.move.range : 0));
@@ -50,10 +52,11 @@ export function pickupsFor(level: Level): Pickup[] {
   }
   let next = level.id;
   for (const p of level.platforms) {
-    if (p.type !== "ground") continue;
+    if (p.type !== "ground" || p.ceiling) continue;
     for (let x = p.x + 160; x < p.x + p.w - 110; x += SPACING) {
       if (busy(x, 130)) continue;
-      const kind = ORDER[next++ % ORDER.length];
+      let kind = ORDER[next++ % ORDER.length];
+      if (level.calm && kind === "communism") kind = "book";
       list.push({ x, y: p.y - (kind === "communism" ? 26 : 62), kind });
       // A short trail of tokens between power-ups.
       for (let i = 1; i <= 3; i++) {

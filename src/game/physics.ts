@@ -1,6 +1,6 @@
 /** Pure game simulation: no DOM, no React, so it can be unit tested. */
 import { pickupsFor, type Pickup, type PickupKind } from "./pickups";
-import type { Hazard, Input, Level, Platform } from "./types";
+import type { Beat, Enemy, Hazard, Input, Level, Platform } from "./types";
 
 export const MAX_HEARTS = 5;
 
@@ -18,6 +18,12 @@ const CRUMBLE_DELAY = 0.55;
 const CRUMBLE_RESPAWN = 2.5;
 /** How far behind the respawn spot the storm restarts. */
 const CHASE_GAP = 520;
+/** Under water everything is slow and light. */
+const SWIM = { gravity: 0.2, stroke: 250, sink: 130, speed: 0.72 };
+export const ENEMY = { w: 46, h: 40 };
+export const BOSS = { w: 130, h: 118 };
+/** How long the boss stays dizzy after a stomp. */
+const BOSS_REST = 1.3;
 
 export interface Player {
   x: number;
@@ -64,9 +70,21 @@ export interface World {
   raceStart: number;
   /** The last pickup taken, for the on-screen message. */
   last: PickupKind | null;
+  /** 1 on the floor, -1 when gravity is upside down. */
+  flip: 1 | -1;
+  safeFlip: 1 | -1;
+  /** Seconds before another portal can be used. */
+  warp: number;
+  /** The last portal used. */
+  portal: number;
+  stomped: Set<number>;
+  bossHp: number;
+  bossRest: number;
+  /** How many memories have been passed. */
+  memory: number;
 }
 
-export type GameEvent = "jump" | "land" | "rune" | "fall" | "win" | "spring" | "pickup" | "hurt" | "dog";
+export type GameEvent = "jump" | "land" | "rune" | "fall" | "win" | "spring" | "pickup" | "hurt" | "dog" | "flip" | "portal" | "stomp" | "boss" | "memory";
 
 export function createWorld(level: Level): World {
   const size = level.drive ? CAR : RUNNER;
@@ -97,8 +115,22 @@ export function createWorld(level: Level): World {
     rivalX: 150,
     raceStart: 0,
     last: null,
+    flip: 1,
+    safeFlip: 1,
+    warp: 0,
+    portal: -1,
+    stomped: new Set(),
+    bossHp: level.fight?.hp ?? 0,
+    bossRest: 0,
+    memory: 0,
   };
 }
+
+export const isOn = (beat: Beat, time: number): boolean => (time + beat.offset) % beat.period < beat.on;
+
+const sway = (x: number, range: number, period: number, time: number): number => x + range * Math.sin((time / period) * Math.PI * 2);
+export const enemyX = (e: Enemy, time: number): number => sway(e.x, e.range, e.period, time);
+export const bossX = (f: NonNullable<Level["fight"]>, time: number): number => sway(f.x, f.range, f.period, time);
 
 /** Position of something that oscillates, at a given time. */
 export function platformAt<T extends Platform | Hazard>(p: T, time: number): T {
@@ -107,8 +139,10 @@ export function platformAt<T extends Platform | Hazard>(p: T, time: number): T {
   return p.move.axis === "x" ? { ...p, x: p.x + offset } : { ...p, y: p.y + offset };
 }
 
-/** A crumbling platform disappears after a delay and comes back later. */
+/** A crumbling platform disappears after a delay and comes back later; others follow a beat. */
 export function isGone(world: World, index: number): boolean {
+  const { beat } = world.level.platforms[index];
+  if (beat && !isOn(beat, world.time)) return true;
   return (world.crumbling.get(index) ?? 0) > CRUMBLE_DELAY;
 }
 
@@ -122,7 +156,7 @@ function overlaps(p: Player, r: Platform): boolean {
 function steer(world: World, input: Input, dt: number): void {
   const { player: p, level } = world;
   if (level.drive) {
-    const target = level.drive + (world.boost > 0 ? 70 : 0) + (input.right ? 90 : 0) - (input.left ? 150 : 0);
+    const target = level.drive + (world.boost > 0 ? (level.sled ? 150 : 70) : 0) + (input.right ? 90 : 0) - (input.left ? 150 : 0);
     const change = 900 * dt;
     p.vx += Math.max(-change, Math.min(change, target - p.vx));
     return;
@@ -135,7 +169,7 @@ function steer(world: World, input: Input, dt: number): void {
     const friction = (p.grounded ? 2400 : 260) * dt;
     p.vx = Math.abs(p.vx) <= friction ? 0 : p.vx - Math.sign(p.vx) * friction;
   }
-  const max = RUN_SPEED * (level.turbo ?? 1) * (world.boost > 0 ? 1.25 : 1);
+  const max = RUN_SPEED * (level.turbo ?? 1) * (level.swim ? SWIM.speed : 1) * (world.boost > 0 ? 1.25 : 1);
   p.vx = Math.max(-max, Math.min(max, p.vx));
 }
 
@@ -144,8 +178,8 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   if (world.done) return [];
   const events: GameEvent[] = [];
   const { level, player: p } = world;
-  const gravity = GRAVITY * (level.gravity ?? 1) * (world.floaty > 0 ? 0.7 : 1);
-  for (const key of ["boost", "strong", "jumps", "floaty", "grace"] as const) world[key] = Math.max(0, world[key] - dt);
+  const gravity = GRAVITY * (level.gravity ?? 1) * (world.floaty > 0 ? 0.7 : 1) * (level.swim ? SWIM.gravity : 1);
+  for (const key of ["boost", "strong", "jumps", "floaty", "grace", "warp", "bossRest"] as const) world[key] = Math.max(0, world[key] - dt);
   const before = world.time;
   world.time += dt;
 
@@ -180,6 +214,21 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
       events.push("jump");
     }
     p.jumpBuffer = 0;
+  } else if (level.swim) {
+    if (input.jumpPressed) {
+      p.vy = -SWIM.stroke;
+      events.push("jump");
+    }
+    p.jumpBuffer = 0;
+  } else if (level.flip) {
+    if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0)) {
+      world.flip = world.flip === 1 ? -1 : 1;
+      p.vy = 120 * world.flip;
+      p.grounded = false;
+      p.coyote = 0;
+      p.jumpBuffer = 0;
+      events.push("flip");
+    }
   } else if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0)) {
     p.vy = -JUMP_SPEED;
     p.grounded = false;
@@ -192,9 +241,19 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     p.jumpBuffer = 0;
     events.push("jump");
   }
+  const middle = { x: p.x + p.w / 2, y: p.y + p.h / 2 };
+  const wind = level.winds?.find((w) => middle.x > w.x && middle.x < w.x + w.w && middle.y > w.y && middle.y < w.y + w.h);
   // Variable jump height. Springs launch past the cut-off on purpose.
-  if (!level.flying && !input.jump && p.vy < -260 && p.vy >= -JUMP_SPEED) p.vy += gravity * 1.9 * dt;
-  p.vy = Math.min(p.vy + gravity * dt, 980);
+  const cuts = !level.flying && !level.swim && !level.flip && !wind;
+  if (cuts && !input.jump && p.vy < -260 && p.vy >= -JUMP_SPEED) p.vy += gravity * 1.9 * dt;
+  p.vy = Math.max(-980, Math.min(p.vy + gravity * world.flip * dt, 980));
+  if (level.swim && !wind) p.vy = Math.min(p.vy, SWIM.sink);
+  if (wind) {
+    // Strong enough to lift, never faster than a comfortable glide.
+    p.vy += wind.ay * dt;
+    if (wind.ay < 0) p.vy = Math.max(p.vy, Math.min(-460, p.vy - wind.ay * dt));
+    p.x += wind.ax * dt;
+  }
 
   const wasGrounded = p.grounded;
   const fallSpeed = p.vy;
@@ -209,6 +268,9 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     if (p.vx > 0 === left) p.vx = 0;
   }
 
+  const { fight } = level;
+  if (fight && world.bossHp > 0 && p.x + p.w > fight.wall && p.x + p.w / 2 < fight.wall) p.x = fight.wall - p.w;
+
   const prevBottom = p.y + p.h;
   p.y += p.vy * dt;
   p.grounded = false;
@@ -218,7 +280,12 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     const r = platformAt(base, world.time);
     if (!(p.x + p.w > r.x + 4 && p.x < r.x + r.w - 4)) return;
     const tolerance = base.type === "spring" ? 20 : 14;
-    if (p.vy >= 0 && prevBottom <= r.y + tolerance && p.y + p.h >= r.y) {
+    if (world.flip < 0 && isSolid(r) && p.vy <= 0 && prevBottom - p.h >= r.y + r.h - 14 && p.y <= r.y + r.h) {
+      p.y = r.y + r.h;
+      p.vy = 0;
+      p.grounded = true;
+      standing = base;
+    } else if (p.vy >= 0 && prevBottom <= r.y + tolerance && p.y + p.h >= r.y) {
       p.y = r.y - p.h;
       p.vy = 0;
       p.grounded = true;
@@ -239,6 +306,11 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     }
   }
 
+  if (level.swim && p.y < 20) {
+    p.y = 20;
+    p.vy = Math.max(0, p.vy);
+  }
+
   const center = p.x + p.w / 2;
   const nearThorns = (behind: number, ahead: number): boolean =>
     level.thorns.some((t) => center > t.x - ahead && center < t.x + t.w + behind);
@@ -252,16 +324,47 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
       events.push("spring");
     } else {
       p.coyote = 0.12;
-      if (!wasGrounded && fallSpeed > 260) events.push("land");
+      if (!wasGrounded && Math.abs(fallSpeed) > 260) events.push("land");
+      if (s.belt) p.x += s.belt * dt;
       if (Math.abs(p.vx) > 40) p.runPhase += (dt * Math.abs(p.vx)) / 26;
       // Only stable ground, away from edges and obstacles, becomes a respawn spot.
       const runway = level.drive ? 340 : 34;
       const clear = level.drive ? !nearThorns(110, 340) : !nearThorns(70, 70);
-      if (isSolid(s) && center > s.x + 34 && center < s.x + s.w - runway && clear) {
+      const beam = level.lasers?.some((l) => Math.abs(l.x - center) < 90);
+      if (isSolid(s) && center > s.x + 34 && center < s.x + s.w - runway && clear && !beam) {
         p.safeX = p.x;
         p.safeY = p.y;
+        world.safeFlip = world.flip;
       }
+      if (level.pads?.some((pad) => center > pad.x && center < pad.x + pad.w)) world.boost = Math.max(world.boost, 1.5);
     }
+  }
+  // Swimmers rarely touch the bottom, so any clear spot over it counts as safe.
+  if (level.swim) {
+    const over = level.platforms.some((s) => s.type === "ground" && center > s.x + 60 && center < s.x + s.w - 60);
+    const blocked =
+      level.platforms.some((s) => s.type === "stone" && center > s.x - 60 && center < s.x + s.w + 60) ||
+      level.hazards?.some((h) => Math.abs(h.x - center) < 110 + (h.move?.axis === "x" ? h.move.range : 0));
+    if (over && !blocked) {
+      p.safeX = p.x;
+      p.safeY = GROUND_Y - p.h;
+    }
+  }
+
+  if (world.warp === 0) {
+    const index = (level.portals ?? []).findIndex((q) => Math.abs(center - q.x) < 24 && p.y < q.y && p.y + p.h > q.y - 80);
+    const door = level.portals?.[index];
+    if (door) {
+      Object.assign(p, { x: door.to.x - p.w / 2, y: door.to.y - p.h, vx: 0, vy: 0, facing: 1 });
+      world.warp = 0.8;
+      world.portal = index;
+      events.push("portal");
+      return events;
+    }
+  }
+  if (level.memories && center > (level.memories[world.memory]?.x ?? Infinity)) {
+    world.memory += 1;
+    events.push("memory");
   }
 
   level.runes.forEach((rune, index) => {
@@ -287,6 +390,41 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     const dy = at.y - Math.max(p.y + 4, Math.min(at.y, p.y + p.h - 4));
     return Math.hypot(dx, dy) < at.r - 3;
   });
+  const hitLaser = (level.lasers ?? []).some(
+    (l) => isOn(l.beat, world.time) && Math.abs(l.x - center) < p.w / 2 + 3 && p.y < l.y + l.h && p.y + p.h > l.y,
+  );
+  // Falling on an enemy defeats it; any other touch hurts.
+  const feet = p.y + p.h;
+  const meets = (x: number, w: number, top: number, bottom: number): "stomp" | "touch" | null => {
+    if (Math.abs(x - center) > (w + p.w) / 2 - 6 || feet < top || p.y > bottom) return null;
+    return fallSpeed > 0 && prevBottom <= top + 14 ? "stomp" : "touch";
+  };
+  const bounce = (): void => {
+    p.vy = input.jump ? -640 : -430;
+    p.grounded = false;
+    p.coyote = 0;
+    if (level.doubleJump) p.airJumps = 1;
+  };
+  let bitten = false;
+  level.enemies?.forEach((e, index) => {
+    if (world.stomped.has(index)) return;
+    const touch = meets(enemyX(e, world.time), ENEMY.w, e.y - ENEMY.h, e.y);
+    if (touch === "stomp" || (touch && world.strong > 0)) {
+      world.stomped.add(index);
+      if (touch === "stomp") bounce();
+      events.push("stomp");
+    } else if (touch) bitten = true;
+  });
+  if (fight && world.bossHp > 0 && world.bossRest === 0) {
+    const touch = meets(bossX(fight, world.time), BOSS.w, fight.y - BOSS.h, fight.y);
+    if (touch === "stomp") {
+      world.bossHp -= 1;
+      world.bossRest = BOSS_REST;
+      bounce();
+      p.vy = -640;
+      events.push(world.bossHp > 0 ? "stomp" : "boss");
+    } else if (touch) bitten = true;
+  }
   if (level.chase && world.time > 1.2) world.chaseX += level.chase * dt;
   const caught = level.chase !== undefined && center < world.chaseX;
 
@@ -327,7 +465,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     events.push("dog");
   }
 
-  let hit = (hitThorns || hitHazard) && world.strong === 0 && world.grace === 0;
+  let hit = (hitThorns || hitHazard || hitLaser || bitten) && world.strong === 0 && world.grace === 0;
   if (hit && world.shield) {
     world.shield = false;
     world.grace = 1.4;
@@ -350,9 +488,9 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     lost = world.rivalX >= level.flagX && center < level.flagX;
   }
 
-  if (p.y > FALL_LIMIT || hit || caught || lost || world.hearts <= 0) {
+  if (p.y > (level.swim ? 480 : FALL_LIMIT) || p.y < -260 || hit || caught || lost || world.hearts <= 0) {
     world.falls += 1;
-    world.hearts -= 1;
+    if (!level.calm) world.hearts -= 1;
     // Out of lives: back to the beginning of the level.
     if (world.hearts <= 0 || lost) {
       world.hearts = MAX_HEARTS;
@@ -360,7 +498,12 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
       world.rivalX = 150;
       p.safeX = 150;
       p.safeY = GROUND_Y - p.h;
+      world.safeFlip = 1;
+      world.bossHp = fight?.hp ?? 0;
     }
+    world.flip = world.safeFlip;
+    // A moment to get going again before anything can hurt.
+    world.grace = 1.2;
     Object.assign(p, { x: p.safeX, y: p.safeY, vx: 0, vy: 0, grounded: true, jumpBuffer: 0 });
     world.crumbling.clear();
     world.chaseX = Math.min(world.chaseX, p.safeX - CHASE_GAP);

@@ -9,14 +9,15 @@ import { LOOKS, lookOf, setOutfits, type Girl } from "./game/looks";
 import { SPRITE_URL } from "./game/sprites";
 import { STORY } from "./game/story";
 import { CHARACTERS, portrait, shortName, type Character } from "./game/cast";
-import { LEVELS } from "./game/levels";
+import { AWARDS } from "./game/awards";
+import { FINALE, LEVELS } from "./game/levels";
 import { SKINS, paintSkin } from "./game/skins";
 import { clock, emptyProgress, loadProgress, saveProgress, stars, totalRunes } from "./game/storage";
 import { thumbnails } from "./game/thumbnail";
 import type { Level } from "./game/types";
 
 type Screen = { name: "menu" } | { name: "game"; index: number } | { name: "won"; index: number; result: Result };
-type Tab = "map" | "skins" | "help";
+type Tab = "map" | "skins" | "awards" | "help";
 
 /** Typed in "Cómo jugar", it opens every level, skin and character. */
 const SECRET = "VIVACRISTOREY";
@@ -28,9 +29,10 @@ const CHAPTERS = [
   { name: "Los comienzos", from: 0, to: 5 },
   { name: "Ruedas y ritmo", from: 5, to: 11 },
   { name: "Con Fany y la familia", from: 11, to: 17 },
-  { name: "El futuro y la cima", from: 17, to: LEVELS.length },
+  { name: "El futuro y la cima", from: 17, to: FINALE + 1 },
+  { name: "Extras: mundos locos", from: FINALE + 1, to: LEVELS.length },
 ];
-const TABS: [Tab, string][] = [["map", "Mapa"], ["skins", "Skins"], ["help", "Cómo jugar"]];
+const TABS: [Tab, string][] = [["map", "Mapa"], ["skins", "Skins"], ["awards", "Logros"], ["help", "Cómo jugar"]];
 
 /** Gradient shown while the cover is being drawn. */
 const sky = (level: Level): string =>
@@ -40,7 +42,7 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(() => {
     // ?todos&fiesta shows the ending while testing.
     if (UNLOCK_ALL && new URLSearchParams(location.search).has("fiesta")) {
-      return { name: "won", index: LEVELS.length - 1, result: { runes: 6, seconds: 90, falls: 0, tokens: 0 } };
+      return { name: "won", index: FINALE, result: { runes: 6, seconds: 90, falls: 0, tokens: 0 } };
     }
     // ?todos&nivel=3 jumps straight into a level while testing.
     const level = Number(new URLSearchParams(location.search).get("nivel"));
@@ -86,8 +88,9 @@ export function App() {
   const done = LEVELS.filter(passed).length;
   const starCount = LEVELS.reduce((sum, l) => sum + stars(progress, l.id, l.runes.length), 0);
   const tokenCount = Object.values(progress.tokens).reduce((a, b) => a + b, 0);
-  const next = pending < 0 ? LEVELS.length - 1 : pending;
-  const beaten = all || done === LEVELS.length;
+  const next = pending < 0 ? FINALE : pending;
+  /** The story is over: characters and extra levels are open. */
+  const beaten = all || LEVELS.slice(0, FINALE + 1).every(passed);
   const character: Character = (beaten && CHARACTERS.find((c) => c.id === progress.character)?.id) || "luis";
   const luisSrc = wardrobe[skin.id] ?? heroUrl;
   const heroSrc = character === "luis" ? luisSrc : friends[character];
@@ -116,7 +119,7 @@ export function App() {
         key={index}
         level={LEVELS[index]}
         hero={hero}
-        isLast={index === LEVELS.length - 1}
+        isLast={index === FINALE}
         character={character}
         onWin={win}
         onExit={toMenu}
@@ -137,11 +140,15 @@ export function App() {
         />
       );
     }
-    const last = index === LEVELS.length - 1;
+    const last = index === FINALE;
     const { runes: got, seconds, falls, tokens } = screen.result;
     const earned = 1 + Number(got === level.runes.length) + Number(falls === 0);
     const title = last
       ? "¡Llegaron juntos a la cima!"
+      : level.goal === "picnic"
+      ? "¡Qué bonito paseo! 🌷"
+      : level.fight
+      ? "¡Venciste al Robo-Nahual!"
       : level.goal === "adela"
         ? character === "adela" ? "¡Encontraste a Luis!" : "¡Encontraste a la mensa de Adela!"
         : level.goal
@@ -162,7 +169,9 @@ export function App() {
           <p>◆ {got}/{level.runes.length} · ⏱ {clock(seconds)} · Caídas {falls} · ✳ {tokens}</p>
           {last && <p>¡Viva Cristo Rey!</p>}
           {last && <p className="keys">🔓 Ya puedes jugar con cualquier personaje: elígelo en la pestaña Skins.</p>}
-          {!last && <button className="big" onClick={() => play(index + 1)}>Siguiente nivel</button>}
+          {index < LEVELS.length - 1 && (
+            <button className="big" onClick={() => play(index + 1)}>{last ? "🎁 Niveles extra" : "Siguiente nivel"}</button>
+          )}
           <button className="ghost" onClick={() => play(index)}>Repetir</button>
           <button className="ghost" onClick={toMenu}>Menú</button>
           <Brand small />
@@ -212,7 +221,7 @@ export function App() {
               <div className="levels">
                 {LEVELS.slice(chapter.from, chapter.to).map((level, offset) => {
                   const i = chapter.from + offset;
-                  const open = all || passed(level) || i === pending;
+                  const open = all || passed(level) || i === pending || (beaten && i > FINALE);
                   const n = stars(progress, level.id, level.runes.length);
                   const time = progress.time[level.id];
                   return (
@@ -220,7 +229,8 @@ export function App() {
                       <span className="cover" style={{ background: covers[level.id] ? `url(${covers[level.id]}) center / cover` : sky(level) }}>
                         <em>{open ? i + 1 : "🔒"}</em>
                         <span className="tags">
-                          {level.drive && <u>🚗</u>}
+                          {level.drive && <u>{level.sled ? "🛷" : "🚗"}</u>}
+                          {level.fight && <u>JEFE</u>}
                           {level.dog && <u>🐾 {level.dog.name}</u>}
                         </span>
                       </span>
@@ -239,7 +249,7 @@ export function App() {
 
         {tab === "skins" && (
           <section className="skins">
-            <h2>Personajes{!beaten && <small>Termina los {LEVELS.length} niveles para desbloquearlos</small>}</h2>
+            <h2>Personajes{!beaten && <small>Termina los {FINALE + 1} niveles de la historia para desbloquearlos</small>}</h2>
             {CHARACTERS.map((c) => {
               const locked = !beaten && c.id !== "luis";
               return (
@@ -293,10 +303,24 @@ export function App() {
           </section>
         )}
 
+        {tab === "awards" && (
+          <section className="skins">
+            <h2>Logros<small>{AWARDS.filter((a) => a.won(progress)).length} de {AWARDS.length}</small></h2>
+            {AWARDS.map((a) => (
+              <div key={a.name} className={`tile award ${a.won(progress) ? "selected" : ""}`}>
+                <span>{a.won(progress) ? a.icon : "🔒"}</span>
+                <b>{a.name}</b>
+                <small>{a.how}</small>
+              </div>
+            ))}
+          </section>
+        )}
+
         {tab === "help" && (
           <section className="help">
             <p><b>Moverte:</b> flechas o A y D. <b>Saltar:</b> espacio, W o ↑. <b>Pausa:</b> P.</p>
             <p><b>En el Civic:</b> avanza solo; → acelera, ← frena. Para volar, toca salto varias veces.</p>
+            <p><b>En los extras:</b> saltar puede voltearte o hacerte nadar, y a los robots y palomitas les caes encima.</p>
             <p><b>Recoge:</b> Biblia, rosario y cruz (escudo), carne asada (vida), Monster (velocidad), pesas (invencible), guitarra (doble salto), libros, $ y tokens.</p>
             <p><b>Cuidado:</b> espinas, obstáculos y la ☭ quitan vida.</p>
             <p>Tu avance se guarda solo en este navegador al terminar cada nivel.</p>

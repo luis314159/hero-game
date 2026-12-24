@@ -167,9 +167,23 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
             shake = 0.3;
             say(level.flying ? "¡Choque!" : world.last === "communism" ? PICKUP_TEXT.communism : "¡El escudo te salvó!");
           }
+          if (event === "portal") say(level.portals![world.portal].say);
+          if (event === "stomp") {
+            burst(particles, "dust", at.x, at.y, 14);
+            say(level.fight && world.bossRest > 0 ? `¡Toma! Le quedan ${world.bossHp}` : "¡Aplastado!");
+          }
+          if (event === "boss") {
+            shake = 0.6;
+            burst(particles, "fall", at.x, at.y, 40);
+            say("¡Lo venciste! Se abrió el paso 💥");
+          }
+          if (event === "memory") {
+            const memory = level.memories![world.memory - 1];
+            say(`${memory.icon} ${memory.text}`);
+          }
           if (event === "dog" && level.dog) say(`¡Encontraste a ${dogName}! Vida completa`);
           if (event === "fall") {
-            say(pick(PICKUPS_UP));
+            say(level.calm ? "¡Splash! 💦 Está fresquita" : pick(PICKUPS_UP));
             shake = 0.35;
             burst(particles, "fall", p.x + p.w / 2, p.y + p.h / 2, 22);
           }
@@ -181,7 +195,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
         setSeconds(Math.floor(world.time));
         setHearts(world.hearts);
         setTokens(world.tokens);
-        if (!halfway && p.x > level.flagX / 2) {
+        if (!halfway && !level.calm && p.x > level.flagX / 2) {
           halfway = true;
           say("¡Vas a la mitad! 🔥");
         }
@@ -253,7 +267,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
           <button {...touch("left")} aria-label="Izquierda">◀</button>
           <button {...touch("right")} aria-label="Derecha">▶</button>
         </div>
-        <button className="jump" {...touch("jump")}>SALTA</button>
+        <button className="jump" {...touch("jump")}>{level.flip ? "VOLTEA" : level.swim ? "NADA" : "SALTA"}</button>
       </div>
       {!ready && !paused && !told && (
         <Scene
@@ -277,6 +291,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
             ) : (
               level.drive && <p className="keys">{TOUCH ? "SALTA brinca · ▶ acelera · ◀ frena" : "Salta: espacio · Acelera: → · Frena: ←"}</p>
             )}
+            {level.tip && <p className="keys">{level.tip}</p>}
             {level.doubleJump && <p className="keys">Tienes doble salto</p>}
             {level.dog && <p className="keys">🐾 {dogName} te espera en este nivel</p>}
             <button className="big" onClick={(e) => { e.currentTarget.blur(); start(); }}>¡Vamos!</button>

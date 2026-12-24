@@ -1,5 +1,5 @@
 /** The thread that ties the missions together: a short scene before and after each one. */
-export type Speaker = "luis" | "fany" | "adela" | "yuuki" | "jupy" | "jaleita" | "lobito" | "nahual" | "alien" | "payaso" | "pc" | "narrador";
+export type Speaker = "luis" | "fany" | "adela" | "yuuki" | "jupy" | "jaleita" | "lobito" | "nahual" | "alien" | "payaso" | "pc" | "robo" | "narrador";
 export type Line = [Speaker, string];
 
 export const SPEAKERS: Record<Speaker, { name: string; emoji?: string }> = {
@@ -7,6 +7,7 @@ export const SPEAKERS: Record<Speaker, { name: string; emoji?: string }> = {
   yuuki: { name: "Yuuki" }, jupy: { name: "Jupy" }, jaleita: { name: "Jaleita" }, lobito: { name: "Lobito" },
   nahual: { name: "El Nahual", emoji: "👹" }, alien: { name: "Alien", emoji: "👽" },
   payaso: { name: "El Payaso", emoji: "🤡" }, pc: { name: "La Máquina", emoji: "🤖" },
+  robo: { name: "El Robo-Nahual", emoji: "🐺" },
   narrador: { name: "Narrador", emoji: "📖" },
 };
 
@@ -95,5 +96,41 @@ export const STORY: Record<number, { intro: Line[]; outro: Line[] }> = {
   15: {
     intro: [["nahual", "¡Ahora sí, todos juntos me los como!"], ["fany", "No estás solo."], ["adela", "Ni modo, te ayudo."], ["yuuki", "¡Guau!"], ["luis", "Familia: a correr hasta la cima. ¡Viva Cristo Rey!"]],
     outro: [["narrador", "La tormenta se rindió antes que ellos."], ["fany", "Lo lograste."], ["luis", "Lo logramos. ¡A festejar!"]],
+  },
+  22: {
+    intro: [["narrador", "Tanto festejo cansa. Esa noche Luis se quedó dormido con los tenis puestos…"], ["luis", "¿Por qué el pasto está arriba?"], ["adela", "Porque estás de cabeza, menso."]],
+    outro: [["luis", "¡Soñé que corría por el techo!"], ["fany", "Por eso no hay que cenar tan tarde."]],
+  },
+  23: {
+    intro: [["fany", "Se me cayó la gorra a la laguna."], ["luis", "¿Cuál?"], ["fany", "LA gorra."], ["luis", "…Voy."]],
+    outro: [["luis", "*glu* Aquí está. *glu*"], ["fany", "¡Mi gorra! ❤ Oye, hueles a pescado."]],
+  },
+  24: {
+    intro: [["fany", "Escogí la película: «El Ataque del Tamal Gigante»."], ["luis", "¿Está buena?"], ["fany", "Malísima. Por eso."]],
+    outro: [["luis", "Una estrella de cinco."], ["fany", "¿Entonces vemos la segunda parte?"], ["luis", "Obvio."]],
+  },
+  25: {
+    intro: [["pc", "Entrenando modelo: 1% … quedan 9 000 horas."], ["luis", "Ah no. Me meto y lo arreglo a mano."]],
+    outro: [["pc", "100%. La pérdida bajó a cero."], ["luis", "Y yo bajé tres kilos. Aquí adentro hace 80 grados."]],
+  },
+  26: {
+    intro: [["narrador", "La pesadilla de todo ingeniero: el examen es HOY."], ["luis", "¿No era la próxima semana?"], ["adela", "Suerte, mensito."]],
+    outro: [["narrador", "Calificación: 10."], ["luis", "La última pregunta estaba regalada. ❤"]],
+  },
+  27: {
+    intro: [["yuuki", "¡Guau!"], ["jupy", "¡Auuu!"], ["luis", "Manada, ¿listos para jalar? ¿Qué es ese ruido allá arriba?…"], ["lobito", "*corre sin esperar*"]],
+    outro: [["luis", "¡Le ganamos a la avalancha!"], ["jaleita", "*se sacude toda la nieve encima de Luis*"]],
+  },
+  28: {
+    intro: [["adela", "Se me fue el papalote."], ["luis", "Compra otro."], ["adela", "Tarde. Ya te amarré al hilo."]],
+    outro: [["adela", "¡Volaste bien bonito!"], ["luis", "Ya bájame."], ["adela", "Al ratito."]],
+  },
+  29: {
+    intro: [["robo", "NAHUAL 2.0. AHORA CON WIFI."], ["luis", "Me perseguiste dos veces. Ahora te persigo yo."], ["robo", "ERROR. ESO NO ESTABA EN EL PLAN."]],
+    outro: [["robo", "BATERÍA… BAJA… auch."], ["luis", "Se acabó. Ahora sí, tengo una cita."]],
+  },
+  30: {
+    intro: [["narrador", "Sin monstruos, sin prisa, sin reloj. Solo una tarde bonita."], ["fany", "¿A dónde vamos?"], ["luis", "A caminar. El lugar es lo de menos."]],
+    outro: [["fany", "¿Y si nos quedamos otro ratito?"], ["luis", "Todos los ratitos que quieras, chaparrita. 🌷"], ["narrador", "Fin. (Ahora sí.)"]],
   },
 };

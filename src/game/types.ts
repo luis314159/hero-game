@@ -10,6 +10,19 @@ export interface Platform {
   type: PlatformType;
   /** Oscillation axis, amplitude (px) and period (s). */
   move?: { axis: "x" | "y"; range: number; period: number };
+  /** Only there on its beat. */
+  beat?: Beat;
+  /** Conveyor belt: drags whoever stands on it at this speed (px/s). */
+  belt?: number;
+  /** Ground hanging upside down. */
+  ceiling?: boolean;
+}
+
+/** On for the first `on` seconds of every `period`. */
+export interface Beat {
+  period: number;
+  on: number;
+  offset: number;
 }
 
 export interface Point {
@@ -22,7 +35,7 @@ export interface Hazard {
   x: number;
   y: number;
   r: number;
-  kind: "rock" | "weight" | "meteor" | "speaker" | "clown" | "balloon" | "drone";
+  kind: "rock" | "weight" | "meteor" | "speaker" | "clown" | "balloon" | "drone" | "puffer" | "jelly" | "bird";
   move?: { axis: "x" | "y"; range: number; period: number };
 }
 
@@ -32,10 +45,21 @@ export interface Theme {
   trees: [string, string];
   grass: string;
   soil: string;
-  decoration: "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "canyon" | "city" | "matrix" | "none";
+  decoration:
+    | "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "canyon" | "city" | "matrix" | "none"
+    | "dream" | "reef" | "cinema" | "chip" | "chalk" | "kites" | "gears" | "willow";
   weather: "none" | "snow" | "rain" | "stars" | "embers";
   /** Real photo used as the far background. */
   photo?: "lake" | "forest";
+}
+
+/** Walks back and forth around `x`; `y` is the floor. */
+export interface Enemy {
+  kind: "popcorn" | "robot";
+  x: number;
+  y: number;
+  range: number;
+  period: number;
 }
 
 export type DogName = "Yuuki" | "Jupy" | "Jaleita" | "Lobito";
@@ -63,9 +87,9 @@ export interface Level {
   /** Speed of a wall of storm that chases the hero. */
   chase?: number;
   /** What the chasing thing looks like. */
-  chaser?: "storm" | "nahual";
+  chaser?: "storm" | "nahual" | "avalanche";
   /** What waits at the end instead of a flag. */
-  goal?: "fany" | "fit" | "adela";
+  goal?: "fany" | "fit" | "adela" | "picnic";
   /** A dog waiting somewhere in the level; it follows the hero once found. */
   dog?: { name: DogName; x: number };
   /** All the dogs run along from the start. */
@@ -90,6 +114,29 @@ export interface Level {
   turbo?: number;
   /** One line shown on the level card. */
   hint: string;
+  /** How the new mechanic works, shown before starting. */
+  tip?: string;
+  /** Jumping turns gravity around instead. */
+  flip?: boolean;
+  /** Under water: every jump press is a stroke. */
+  swim?: boolean;
+  /** Zones that push the hero: `ay` is an acceleration, `ax` a drift in px/s. */
+  winds?: { x: number; y: number; w: number; h: number; ax: number; ay: number }[];
+  /** Doors that send the hero somewhere else; `ok` marks the right answer. */
+  portals?: { x: number; y: number; label: string; to: Point; ok?: boolean; say: string }[];
+  boards?: (Point & { text: string })[];
+  lasers?: { x: number; y: number; h: number; beat: Beat }[];
+  /** Turbo strips on the ground. */
+  pads?: { x: number; w: number }[];
+  enemies?: Enemy[];
+  /** Boss to be stomped `hp` times; until then `wall` stays closed. */
+  fight?: { x: number; y: number; range: number; period: number; hp: number; wall: number };
+  /** Moments remembered along the way. */
+  memories?: { x: number; icon: string; text: string }[];
+  /** The dogs pull a sled instead of the Civic. */
+  sled?: boolean;
+  /** Nothing in this level hurts. */
+  calm?: boolean;
 }
 
 export interface Input {

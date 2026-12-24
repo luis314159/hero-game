@@ -5,9 +5,10 @@ import { drawCar, drawFit } from "./car";
 import { drawFany, nameTag } from "./people";
 import { drawAlien, drawHeart, drawNahual, drawUfo } from "./characters";
 import { drawBat, drawDog, drawPickup, drawWeb } from "./friends";
-import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
+import { RUN_SPEED, isGone, isOn, platformAt, type World } from "./physics";
 import { drawCivic } from "./sprites";
 import { drawFriend, type Character, type Friend } from "./cast";
+import { drawAvalanche, drawCanal, drawExtraHazard, drawExtraProp, drawExtras, drawGhost, drawPicnic, drawSled, drawTulip, drawVeil } from "./extras-art";
 import type { DogName, Hazard, Platform, Theme } from "./types";
 
 export const PACK: DogName[] = ["Yuuki", "Jupy", "Jaleita", "Lobito"];
@@ -125,6 +126,10 @@ function drawProp(ctx: Ctx, theme: Theme, x: number, base: number, h: number, co
     box(ctx, color, x + 40, base - h * 0.75, 10, h * 0.75, 3);
     box(ctx, color, x - 80, base - h * 0.62, 160, 7, 3);
     for (const side of [-78, -66, 58, 70]) box(ctx, color, x + side, base - h * 0.62 - 26, 9, 58, 4);
+  } else {
+    // Kept soft so it never competes with platforms and runes.
+    ctx.globalAlpha = 0.6;
+    drawExtraProp(ctx, theme, x, base, h, color, i, t);
   }
 }
 
@@ -162,7 +167,7 @@ function drawBackground(ctx: Ctx, theme: Theme, cam: Camera, t: number): void {
       circle(ctx, "#2b6fd6", cam.x + cam.viewW * 0.78, cam.y + cam.viewH * 0.22, 62);
       circle(ctx, "#4fbf7a", cam.x + cam.viewW * 0.78 - 18, cam.y + cam.viewH * 0.2, 22);
       circle(ctx, "#4fbf7a", cam.x + cam.viewW * 0.78 + 24, cam.y + cam.viewH * 0.27, 14);
-    } else if (theme.decoration !== "gym") {
+    } else if (!["gym", "reef", "cinema", "chip", "chalk"].includes(theme.decoration)) {
       circle(ctx, dark ? "#e8ecff" : "#fff6cf", cam.x + cam.viewW * 0.8, cam.y + cam.viewH * 0.16, 32);
     }
 
@@ -211,7 +216,11 @@ function drawBackground(ctx: Ctx, theme: Theme, cam: Camera, t: number): void {
 }
 
 function drawPlatform(ctx: Ctx, theme: Theme, r: Platform, t: number): void {
-  if (r.type === "ground") {
+  if (r.ceiling) {
+    ctx.fillStyle = theme.soil;
+    ctx.fillRect(r.x, r.y - 1800, r.w, 1800 + r.h);
+    box(ctx, theme.grass, r.x - 3, r.y + r.h - 14, r.w + 6, 22, 10);
+  } else if (r.type === "ground") {
     ctx.fillStyle = theme.soil;
     ctx.fillRect(r.x, r.y, r.w, 1800);
     box(ctx, theme.grass, r.x - 3, r.y - 8, r.w + 6, 22, 10);
@@ -242,6 +251,7 @@ function drawPlatform(ctx: Ctx, theme: Theme, r: Platform, t: number): void {
 }
 
 function drawHazard(ctx: Ctx, h: Hazard, t: number): void {
+  if (drawExtraHazard(ctx, h, t)) return;
   const { x, y, r } = h;
   if (h.kind === "weight") {
     box(ctx, "#8b909c", x - r - 8, y - 4, r * 2 + 16, 8, 3);
@@ -346,15 +356,26 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     drawWeb(ctx, cam.x, cam.y);
   }
 
+  if (level.calm) drawCanal(ctx, cam, t);
   level.platforms.forEach((base, index) => {
-    if (isGone(world, index)) return;
+    if (isGone(world, index)) {
+      if (base.beat) drawGhost(ctx, base.x, base.y, base.w, base.h);
+      return;
+    }
     const r = platformAt(base, t);
-    const shake = world.crumbling.has(index) ? Math.sin(t * 60) * 3 : 0;
+    // Tremble when about to fall or to switch off.
+    const leaving = base.beat && !isOn(base.beat, t + 0.4);
+    const shake = world.crumbling.has(index) || leaving ? Math.sin(t * 60) * 3 : 0;
     drawPlatform(ctx, level.theme, { ...r, x: r.x + shake }, t);
   });
+  drawExtras(ctx, world, t);
 
   for (const thorn of level.thorns) {
-    if (level.drive) {
+    if (level.sled) {
+      // A stump under the snow.
+      box(ctx, "#6b4a30", thorn.x + 2, 430, thorn.w - 4, 28, 5);
+      box(ctx, "#fff", thorn.x - 2, 424, thorn.w + 4, 12, 6);
+    } else if (level.drive) {
       // Traffic cones when driving.
       for (let x = thorn.x; x < thorn.x + thorn.w; x += 26) {
         polygon(ctx, "#ff6a1f", [[x + 3, 454], [x + 12, 424], [x + 16, 424], [x + 25, 454]]);
@@ -403,7 +424,8 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
       nameTag(ctx, who === as ? "Luis" : who === "fany" ? "Fany" : "Adela", x, feet - 138 - (who === as ? 8 : 0));
     }
   };
-  if (level.goal) {
+  if (level.goal === "picnic") drawPicnic(ctx, goalX + 60, t);
+  else if (level.goal) {
     if (level.goal === "adela") {
       friend("adela", goalX, 456, 0, -1);
     } else if (level.goal === "fit") {
@@ -440,6 +462,10 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     const y = rune.y + Math.sin(t * 2.4 + index) * 7;
     if (level.aliens) {
       drawAlien(ctx, rune.x, y, t);
+      return;
+    }
+    if (level.calm) {
+      drawTulip(ctx, rune.x, y);
       return;
     }
     circle(ctx, "rgba(56,200,255,.28)", rune.x, y, 30);
@@ -490,6 +516,11 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   ctx.save();
   // Blink during the grace period.
   ctx.globalAlpha = world.grace > 0 && Math.sin(t * 30) > 0 ? 0.35 : 1;
+  if (world.flip < 0) {
+    // Upside down: feet on the ceiling.
+    ctx.translate(0, p.y * 2 + p.h);
+    ctx.scale(1, -1);
+  }
   if (level.drive) {
     ctx.translate(p.x + p.w / 2, feet);
     ctx.rotate(p.grounded ? 0 : Math.max(-0.2, Math.min(0.22, p.vy / 3200)));
@@ -499,14 +530,15 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
         polygon(ctx, "#fff", [[x - 4, -4], [x, 10], [x + 4, -4]]);
       }
     }
-    drawCar(ctx, hero, level.theme.photo === "forest", level.passenger && as !== "fany", as === "luis" ? undefined : as);
+    if (level.sled) drawSled(ctx, hero, as, t);
+    else drawCar(ctx, hero, level.theme.photo === "forest", level.passenger && as !== "fany", as === "luis" ? undefined : as);
   } else if (as !== "luis") {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
     const size = as === "fany" || as === "adela" ? 1.05 : 1.3;
     ctx.translate(p.x + p.w / 2, feet - Math.abs(Math.sin(p.runPhase)) * 5 * running);
     ctx.scale(size, size);
     drawFriend(ctx, as, 0, 0, running > 0.05 || !p.grounded ? p.runPhase || 1 : 0, p.facing, t);
-    if (as === "fany" || as === "adela") nameTag(ctx, as === "fany" ? "Fany" : "Adela", 0, -138);
+    if (world.flip > 0 && (as === "fany" || as === "adela")) nameTag(ctx, as === "fany" ? "Fany" : "Adela", 0, -138);
   } else if (hero) {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
     const bob = -Math.abs(Math.sin(p.runPhase)) * 6 * running;
@@ -514,7 +546,7 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     const width = height * (hero.width / hero.height);
     ctx.translate(p.x + p.w / 2, feet + bob);
     ctx.scale(p.facing, 1);
-    ctx.rotate(p.grounded ? 0.07 * running : Math.max(-0.14, Math.min(0.2, p.vy / 4200)));
+    ctx.rotate(p.grounded ? 0.07 * running : level.swim ? 0.35 : Math.max(-0.14, Math.min(0.2, p.vy / 4200)));
     ctx.drawImage(hero, -width / 2, -height, width, height);
   }
   ctx.restore();
@@ -536,6 +568,8 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     drawNahual(ctx, 0, 0, t);
     ctx.restore();
   }
+  else if (level.chaser === "avalanche") drawAvalanche(ctx, world.chaseX, cam, t);
   else if (level.chase) drawStorm(ctx, world.chaseX, cam, t);
+  drawVeil(ctx, world, cam, t);
   ctx.restore();
 }

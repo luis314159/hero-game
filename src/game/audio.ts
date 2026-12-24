@@ -32,6 +32,11 @@ export function playSound(event: GameEvent): void {
   else if (event === "hurt") beep(140, 0.3, 0, 0.12, "sawtooth");
   else if (event === "dog") { beep(500, 0.08, 0, 0.14, "square"); beep(640, 0.1, 0.14, 0.14, "square"); }
   else if (event === "spring") { beep(300, 0.12); beep(600, 0.18, 0.06); }
+  else if (event === "flip") { beep(330, 0.1, 0, 0.08); beep(660, 0.14, 0.05, 0.08); }
+  else if (event === "portal") [392, 523, 698, 932].forEach((f, i) => beep(f, 0.12, i * 0.05, 0.08, "sine"));
+  else if (event === "stomp") { beep(260, 0.08, 0, 0.12, "square"); beep(120, 0.16, 0.05, 0.12, "square"); }
+  else if (event === "boss") [220, 165, 110, 82, 440, 660].forEach((f, i) => beep(f, 0.25, i * 0.1, 0.12, "sawtooth"));
+  else if (event === "memory") { beep(659, 0.4, 0, 0.07, "sine"); beep(988, 0.5, 0.14, 0.07, "sine"); }
   else [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.35, i * 0.13));
 }
 
