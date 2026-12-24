@@ -74,6 +74,8 @@ footer { text-align: center; color: #7f95d6; font-size: 14px; padding: 10px; }
 .card .keys { font-size: 14px; color: #7fe3ff; }
 .virtue { font-weight: 800; color: #ffd166; letter-spacing: 3px; text-transform: uppercase; }
 .won-hero { height: 180px; }
+.card.finale { max-width: 900px; }
+.party { width: 100%; height: auto; border-radius: 16px; }
 .big, .ghost { border-radius: 99px; border: 0; padding: 12px 30px; font-weight: 800; }
 .big { background: #2563eb; color: #fff; }
 .ghost { background: #ffffff1c; }

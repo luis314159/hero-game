@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import heroUrl from "./assets/hero.webp";
 import { Brand } from "./components/Brand";
 import { GameScreen, type Result } from "./components/GameScreen";
+import { Party } from "./components/Party";
 import { LEVELS } from "./game/levels";
 import { SKINS, paintSkin } from "./game/skins";
 import { clock, emptyProgress, loadProgress, saveProgress, stars, totalRunes } from "./game/storage";
@@ -29,6 +30,10 @@ const sky = (level: Level): string =>
 
 export function App() {
   const [screen, setScreen] = useState<Screen>(() => {
+    // ?todos&fiesta shows the ending while testing.
+    if (UNLOCK_ALL && new URLSearchParams(location.search).has("fiesta")) {
+      return { name: "won", index: LEVELS.length - 1, result: { runes: 6, seconds: 90, falls: 0, tokens: 0 } };
+    }
     // ?todos&nivel=3 jumps straight into a level while testing.
     const level = Number(new URLSearchParams(location.search).get("nivel"));
     return UNLOCK_ALL && LEVELS[level - 1] ? { name: "game", index: level - 1 } : { name: "menu" };
@@ -116,8 +121,8 @@ export function App() {
             <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.22}s`, background: `hsl(${i * 47}, 90%, 60%)` }} />
           ))}
         </div>
-        <div className="card">
-          <img className="won-hero" src={heroSrc} alt="" />
+        <div className={last ? "card finale" : "card"}>
+          {last ? <Party hero={hero} /> : <img className="won-hero" src={heroSrc} alt="" />}
           <div className="stars big-stars">{"★".repeat(earned)}<span>{"★".repeat(3 - earned)}</span></div>
           <h2>{title}</h2>
           <p><strong>{level.virtue}.</strong> {level.verse}</p>

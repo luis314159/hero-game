@@ -375,9 +375,9 @@ const ALL: Level[] = [
     signs: [{ x: 300, y: GROUND_Y, text: "¡Fany!" }],
   },
   {
-    id: 15, pack: true, name: "La Gran Tormenta", virtue: "Perseverancia", hint: "Con Fany y la manada: ¡que no los alcance!",
+    id: 15, pack: true, name: "La Gran Tormenta", virtue: "Perseverancia", hint: "Con Fany, la mensa y la manada: ¡que no los alcance!",
     verse: "«Mejores son dos que uno» — Eclesiastés 4:9",
-    width: 6200, flagX: 5960, theme: fury, doubleJump: true, chase: 170, companion: true,
+    width: 6200, flagX: 5960, theme: fury, doubleJump: true, chase: 170, companion: true, sister: true,
     thorns: [{ x: 620, w: 70 }, { x: 2350, w: 80 }, { x: 4700, w: 80 }],
     platforms: [
       ground(-120, 1100), ledge(1120, 380, 140, "crumble"), ledge(1400, 320, 140, "crumble"),

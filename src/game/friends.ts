@@ -85,15 +85,16 @@ export function drawDog(ctx: Ctx, name: DogName, x: number, feet: number, stride
 }
 
 /** Adela: long black hair, white tee, ripped jeans, crossbody bag. */
-export function drawAdela(ctx: Ctx, x: number, feet: number, t: number, facing: 1 | -1): void {
+export function drawAdela(ctx: Ctx, x: number, feet: number, t: number, facing: 1 | -1, stride = 0): void {
+  const s = Math.sin(stride) * 10;
   ctx.save();
   ctx.translate(x, feet);
   ctx.scale(facing * 0.92, 0.92);
   path(ctx, "#17131a", "M-12 -108 C-30 -94 -20 -68 -23 -48 Q-6 -44 3 -62 L6 -102 Z");
-  line(ctx, "#3f68a8", 10, "M-2 -42 L-5 -22 L-6 -5 M5 -42 L8 -22 L8 -5");
+  line(ctx, "#3f68a8", 10, `M-2 -42 L${-5 - s} -22 L${-6 - s} -5 M5 -42 L${8 + s} -22 L${8 + s} -5`);
   line(ctx, "#cfe0f5", 2, "M-6 -24 h5 M5 -30 h6");
-  dot(ctx, "#2c3550", -3, -4, 8, 5);
-  dot(ctx, "#2c3550", 11, -4, 8, 5);
+  dot(ctx, "#2c3550", -3 - s, -4, 8, 5);
+  dot(ctx, "#2c3550", 11 + s, -4, 8, 5);
   path(ctx, "#fafafa", "M-11 -77 Q0 -82 12 -77 L10 -41 L-9 -41 Z");
   line(ctx, "#15151a", 3, "M9 -76 L-9 -46");
   path(ctx, "#15151a", "M-17 -50 h13 v11 h-13 Z");

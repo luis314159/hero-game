@@ -7,7 +7,7 @@ import { drawAdela, drawBat, drawDog, drawPickup, drawWeb } from "./friends";
 import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
 import type { DogName, Hazard, Platform, Theme } from "./types";
 
-const PACK: DogName[] = ["Yuuki", "Jupy", "Jaleita", "Lobito"];
+export const PACK: DogName[] = ["Yuuki", "Jupy", "Jaleita", "Lobito"];
 
 export interface Camera {
   x: number;
@@ -427,9 +427,12 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
 
   const feet = p.y + p.h;
   const dogs = level.pack ? PACK : level.dog && world.dogFound ? [level.dog.name] : [];
-  const followers: ("Fany" | DogName)[] = [...(level.companion ? (["Fany"] as const) : []), ...dogs];
+  const followers: ("Fany" | "Adela" | DogName)[] = [
+    ...(level.companion ? (["Fany"] as const) : []),
+    ...(level.sister ? (["Adela"] as const) : []),
+    ...dogs,
+  ];
   if (followers.length) {
-    // She follows the path the hero took a moment ago.
     // Each friend follows the path the hero took a little while ago.
     for (let i = followers.length - 1; i >= 0; i--) {
       const delay = 0.22 + i * 0.14;
@@ -437,11 +440,12 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
       const x = step.x + p.w / 2 - step.facing * (44 + i * 40);
       const who = followers[i];
       if (who === "Fany") drawFany(ctx, x, step.feet, step.x / 17, step.facing, 0);
+      else if (who === "Adela") drawAdela(ctx, x, step.feet, t, step.facing, step.x / 17 + 2);
       else drawDog(ctx, who, x, step.feet, step.x / 14 + i, step.facing);
     }
     if (trail.length && trail[trail.length - 1].t > t) trail.length = 0;
     trail.push({ x: p.x, feet, t, facing: p.facing });
-    if (trail.length > 90) trail.shift();
+    if (trail.length > 240) trail.shift();
   }
   if (world.strong > 0 || world.shield) {
     const color = world.strong > 0 ? "200,241,53" : "255,209,102";

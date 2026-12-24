@@ -72,6 +72,8 @@ export interface Level {
   pack?: boolean;
   /** Fany runs along with the hero. */
   companion?: boolean;
+  /** Adela runs along too. */
+  sister?: boolean;
   /** Draw the collectibles as little aliens. */
   aliens?: boolean;
   /** The car flies: every jump press is a flap. */
