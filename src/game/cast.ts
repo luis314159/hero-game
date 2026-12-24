@@ -1,6 +1,7 @@
 /** The characters that can be played once the game is beaten. */
 import { drawDog } from "./friends";
 import { drawAdela, drawFany } from "./people";
+import { SPRITE_URL } from "./sprites";
 import type { DogName } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
@@ -27,16 +28,6 @@ export function drawFriend(ctx: Ctx, who: Friend, x: number, feet: number, strid
   else drawDog(ctx, who, x, feet, stride, facing);
 }
 
-/** A standing portrait, for the menu. */
-export function portrait(who: Friend): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = 360;
-  canvas.height = 460;
-  const ctx = canvas.getContext("2d")!;
-  const dog = who !== "fany" && who !== "adela";
-  const k = dog ? 3.2 : 3.35;
-  ctx.translate(dog ? 165 : 172, dog ? 400 : 450);
-  ctx.scale(k, k);
-  drawFriend(ctx, who, 0, 0, 0, 1, 0);
-  return canvas.toDataURL();
-}
+/** Picture for the menu. */
+export const portrait = (who: Friend): string =>
+  SPRITE_URL[who === "fany" || who === "adela" ? who : `${who.toLowerCase()}-sit`];

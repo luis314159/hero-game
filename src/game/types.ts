@@ -74,6 +74,8 @@ export interface Level {
   companion?: boolean;
   /** Adela runs along too. */
   sister?: boolean;
+  /** The Civic parked at the start and Fany and Adela cheering at the flag. */
+  welcome?: boolean;
   /** Draw the collectibles as little aliens. */
   aliens?: boolean;
   /** The car flies: every jump press is a flap. */

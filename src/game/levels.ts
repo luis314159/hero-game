@@ -91,7 +91,7 @@ const circus: Theme = {
 
 const ALL: Level[] = [
   {
-    id: 1, dog: { name: "Yuuki", x: 2560 }, name: "La Cumbre de los Pinos", virtue: "Valentía", hint: "Corre y salta",
+    id: 1, welcome: true, dog: { name: "Yuuki", x: 2560 }, name: "La Cumbre de los Pinos", virtue: "Valentía", hint: "Corre y salta",
     verse: "«Esfuérzate y sé valiente» — Josué 1:9",
     width: 3920, flagX: 3720, theme: forest, thorns: [],
     platforms: [

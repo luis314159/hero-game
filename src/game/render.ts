@@ -6,6 +6,7 @@ import { drawFany, nameTag } from "./people";
 import { drawAlien, drawHeart, drawNahual, drawUfo } from "./characters";
 import { drawBat, drawDog, drawPickup, drawWeb } from "./friends";
 import { RUN_SPEED, isGone, platformAt, type World } from "./physics";
+import { drawCivic } from "./sprites";
 import { drawFriend, type Character, type Friend } from "./cast";
 import type { DogName, Hazard, Platform, Theme } from "./types";
 
@@ -378,6 +379,12 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   }
 
   const goalX = level.flagX + 26;
+  if (level.welcome) {
+    ctx.save();
+    ctx.translate(135, 456);
+    drawCivic(ctx, 250);
+    ctx.restore();
+  }
   const drawLuis = (x: number, feet: number, facing: 1 | -1) => {
     if (!hero) return;
     const height = 138;
@@ -416,6 +423,10 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     }
   } else {
     drawGoal(ctx, goalX, last, t);
+    if (level.welcome) {
+      friend("fany", goalX + 55, 456, 0, -1);
+      friend("adela", goalX + 112, 456, 0, -1);
+    }
   }
 
   if (level.aliens) {
@@ -483,25 +494,15 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     ctx.translate(p.x + p.w / 2, feet);
     ctx.rotate(p.grounded ? 0 : Math.max(-0.2, Math.min(0.22, p.vy / 3200)));
     if (level.flying) {
-      for (const x of [-52, 52]) {
+      for (const x of [-68, 68]) {
         polygon(ctx, "#59d8ff", [[x - 10, -4], [x, 24 + Math.sin(t * 30 + x) * 8], [x + 10, -4]]);
         polygon(ctx, "#fff", [[x - 4, -4], [x, 10], [x + 4, -4]]);
       }
     }
-    const driver =
-      as === "luis"
-        ? undefined
-        : (inside: Ctx) => {
-            // Head and shoulders in the window.
-            const dog = as !== "fany" && as !== "adela";
-            inside.translate(dog ? -12 : 10, dog ? -21 : 22);
-            inside.scale(0.72, 0.72);
-            drawFriend(inside, as, 0, 0, 0, 1, 0);
-          };
-    drawCar(ctx, hero, p.x / 17, level.theme.photo === "forest", level.passenger && as !== "fany", driver);
+    drawCar(ctx, hero, level.theme.photo === "forest", level.passenger && as !== "fany", as === "luis" ? undefined : as);
   } else if (as !== "luis") {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
-    const size = as === "fany" || as === "adela" ? 1.1 : 1.35;
+    const size = as === "fany" || as === "adela" ? 1.05 : 1.3;
     ctx.translate(p.x + p.w / 2, feet - Math.abs(Math.sin(p.runPhase)) * 5 * running);
     ctx.scale(size, size);
     drawFriend(ctx, as, 0, 0, running > 0.05 || !p.grounded ? p.runPhase || 1 : 0, p.facing, t);

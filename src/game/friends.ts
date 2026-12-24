@@ -2,6 +2,8 @@
 import type { PickupKind } from "./pickups";
 import type { DogName } from "./types";
 
+import { drawSprite } from "./sprites";
+
 type Ctx = CanvasRenderingContext2D;
 
 function path(ctx: Ctx, fill: string, d: string): void {
@@ -24,69 +26,13 @@ function line(ctx: Ctx, color: string, width: number, d: string): void {
   ctx.stroke(new Path2D(d));
 }
 
-interface Coat {
-  size: number;
-  body: string;
-  back: string;
-  legs: string;
-  face: string;
-  ears: string;
-  eyes: string;
-  floppy?: boolean;
-  shirt?: boolean;
-  patches?: boolean;
-}
+/** Height on screen while running and while sitting. */
+const SIZE: Record<DogName, [number, number]> = { Yuuki: [50, 66], Jupy: [62, 82], Jaleita: [66, 90], Lobito: [62, 84] };
 
-const COATS: Record<DogName, Coat> = {
-  // Husky puppy: grey saddle, white face, blue eyes.
-  Yuuki: { size: 0.82, body: "#b9bcc2", back: "#3f424a", legs: "#f4f1ea", face: "#f4f1ea", ears: "#2f3138", eyes: "#6ec6ff" },
-  // White with black patches, black and tan head.
-  Jupy: { size: 0.94, body: "#f5f3ee", back: "#f5f3ee", legs: "#f5f3ee", face: "#f5f3ee", ears: "#1d1b1c", eyes: "#2a1a10", patches: true },
-  // Golden with floppy ears.
-  Jaleita: { size: 1.12, body: "#d89a4e", back: "#c4843c", legs: "#e3ad66", face: "#e3ad66", ears: "#a96c2c", eyes: "#2a1a10", floppy: true },
-  // Cream, in his tan shirt.
-  Lobito: { size: 1.05, body: "#f4ead6", back: "#f4ead6", legs: "#f4ead6", face: "#fbf5e8", ears: "#e3cfa6", eyes: "#2a1a10", shirt: true },
-};
-
-/** Origin at the paws, facing right. */
+/** Origin at the paws, facing right. Standing still, they sit. */
 export function drawDog(ctx: Ctx, name: DogName, x: number, feet: number, stride: number, facing: 1 | -1, sitting = false): void {
-  const c = COATS[name];
-  const s = sitting ? 0 : Math.sin(stride) * 7;
-  ctx.save();
-  ctx.translate(x, feet);
-  ctx.scale(facing * c.size, c.size);
-  // Tail, legs, body.
-  line(ctx, name === "Lobito" ? c.body : c.back, 8, sitting ? "M-22 -12 Q-40 -6 -36 -24" : `M-24 -28 Q-42 -36 -34 -${50 + s / 2}`);
-  line(ctx, c.legs, 7, `M-18 -22 L${-20 - s} -4 M14 -22 L${16 + s} -4`);
-  line(ctx, c.legs, 7, `M-10 -22 L${-10 + s} -4 M20 -22 L${22 - s} -4`);
-  dot(ctx, c.body, -2, -27, 27, 14);
-  if (c.back !== c.body) dot(ctx, c.back, -6, -33, 21, 8);
-  if (c.patches) {
-    dot(ctx, "#1d1b1c", -12, -31, 11, 8);
-    dot(ctx, "#1d1b1c", 9, -35, 7, 5);
-  }
-  if (c.shirt) {
-    path(ctx, "#cdbb98", "M-4 -40 Q14 -44 24 -36 L22 -16 L-2 -14 Z");
-    path(ctx, "#8a5230", "M-18 -20 Q-4 -28 8 -22 L4 -13 L-16 -14 Z");
-  }
-  // Head.
-  if (!c.floppy) path(ctx, c.ears, "M13 -52 L14 -72 L27 -57 Z M31 -57 L42 -71 L43 -49 Z");
-  dot(ctx, c.patches ? "#1d1b1c" : c.face, 28, -46, 16, 14);
-  if (name === "Yuuki") path(ctx, c.back, "M13 -50 Q28 -68 43 -50 L32 -53 L28 -46 L23 -53 Z");
-  if (c.patches) {
-    dot(ctx, c.face, 28, -40, 9, 6);
-    dot(ctx, c.face, 28, -55, 3, 2);
-    path(ctx, c.body, "M33 -59 Q38 -60 37 -46 L47 -46 L40 -38 L32 -44 Z");
-  }
-  dot(ctx, c.patches ? c.body : c.face, 40, -41, 11, 8);
-  if (c.floppy) {
-    dot(ctx, c.ears, 17, -44, 7, 13);
-  }
-  dot(ctx, c.eyes, 31, -49, 2.8);
-  dot(ctx, "#111", 31.4, -49, 1.3);
-  dot(ctx, "#1a1416", 50, -43, 4, 3);
-  path(ctx, "#f2788a", "M40 -35 Q43 -26 47 -35 Z");
-  ctx.restore();
+  const sit = sitting || stride === 0;
+  drawSprite(ctx, name.toLowerCase() + (sit ? "-sit" : ""), x, feet, SIZE[name][sit ? 1 : 0], facing, sit ? 0 : stride);
 }
 
 /** A flapping bat; scenery and pickup. */

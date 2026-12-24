@@ -1,6 +1,7 @@
 /** A still frame of each level, used as its cover on the map. */
 import { createWorld } from "./physics";
 import { drawWorld, photosReady } from "./render";
+import { spritesReady } from "./sprites";
 import type { Level } from "./types";
 
 /** The most telling spot of each level, by level id (defaults to the start). */
@@ -10,7 +11,7 @@ const SPOTS: Record<number, number> = {
 };
 
 export async function thumbnails(levels: Level[], hero: HTMLCanvasElement): Promise<Record<number, string>> {
-  await photosReady;
+  await Promise.all([photosReady, spritesReady]);
   const canvas = document.createElement("canvas");
   canvas.width = 480;
   canvas.height = 270;

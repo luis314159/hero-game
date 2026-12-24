@@ -57,7 +57,7 @@ export function Party({ hero }: { hero: HTMLCanvasElement | null }) {
       const person = (x: number, offset: number, draw: () => void) => {
         ctx.save();
         ctx.translate(x, FLOOR - jump(offset, 26));
-        ctx.scale(1.5, 1.5);
+        ctx.scale(1.4, 1.4);
         draw();
         ctx.restore();
       };
@@ -81,8 +81,8 @@ export function Party({ hero }: { hero: HTMLCanvasElement | null }) {
         const x = [90, 210, 750, 870][i];
         ctx.save();
         ctx.translate(x, FLOOR + 14 - jump(i * 0.9, 40));
-        ctx.scale(1.35, 1.35);
-        drawDog(ctx, name, 0, 0, t * 9 + i, left ? 1 : -1);
+        ctx.scale(1.15, 1.15);
+        drawDog(ctx, name, 0, 0, 0, left ? 1 : -1, true);
         ctx.restore();
         ctx.fillStyle = "#fff";
         ctx.font = "800 15px Archivo, sans-serif";
