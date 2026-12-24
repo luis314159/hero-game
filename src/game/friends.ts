@@ -41,7 +41,7 @@ const COATS: Record<DogName, Coat> = {
   // Husky puppy: grey saddle, white face, blue eyes.
   Yuuki: { size: 0.82, body: "#b9bcc2", back: "#3f424a", legs: "#f4f1ea", face: "#f4f1ea", ears: "#2f3138", eyes: "#6ec6ff" },
   // White with black patches, black and tan head.
-  Jupy: { size: 0.94, body: "#f5f3ee", back: "#f5f3ee", legs: "#f5f3ee", face: "#c98a4a", ears: "#1d1b1c", eyes: "#2a1a10", patches: true },
+  Jupy: { size: 0.94, body: "#f5f3ee", back: "#f5f3ee", legs: "#f5f3ee", face: "#f5f3ee", ears: "#1d1b1c", eyes: "#2a1a10", patches: true },
   // Golden with floppy ears.
   Jaleita: { size: 1.12, body: "#d89a4e", back: "#c4843c", legs: "#e3ad66", face: "#e3ad66", ears: "#a96c2c", eyes: "#2a1a10", floppy: true },
   // Cream, in his tan shirt.

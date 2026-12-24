@@ -3,7 +3,7 @@ type Ctx = CanvasRenderingContext2D;
 
 const INK = "#1a1216";
 
-function shape(ctx: Ctx, fill: string | CanvasGradient, d: string, ink = 1): void {
+function shape(ctx: Ctx, fill: string | CanvasGradient, d: string, ink = 0.7): void {
   const p = new Path2D(d);
   ctx.fillStyle = fill;
   ctx.fill(p);
@@ -24,7 +24,7 @@ function stroke(ctx: Ctx, color: string, width: number, d: string): void {
 
 /** A limb with a comic outline and a soft highlight. */
 function limb(ctx: Ctx, color: string, shine: string, width: number, d: string): void {
-  stroke(ctx, INK, width + 1.8, d);
+  stroke(ctx, INK, width + 1.2, d);
   stroke(ctx, color, width, d);
   ctx.save();
   ctx.translate(width * 0.18, 0);
@@ -59,22 +59,32 @@ function shoe(ctx: Ctx, x: number, y: number): void {
   stroke(ctx, "#57545e", 1.4, `M${x - 4} ${y + 4} L${x + 9} ${y + 4}`);
 }
 
-/** Three-quarter face looking right. */
-function face(ctx: Ctx, skin: string, lips: string, brow: string): void {
-  shape(ctx, "#d99f82", "M-2 -98 L-2 -88 L6 -88 L6 -98 Z", 0);
-  shape(ctx, skin, "M-7 -108 C-7 -121 11 -121 11.5 -108 C12 -101 10 -96 5 -93.5 C1 -92.5 -7 -99 -7 -108 Z");
-  oval(ctx, "rgba(226,108,108,.28)", -1, -101, 3, 1.8);
-  oval(ctx, "rgba(226,108,108,.28)", 9.5, -101, 1.8, 1.5);
-  for (const [x, w] of [[1, 2.5], [8, 2]] as const) {
-    oval(ctx, "#fffaf6", x, -106, w, 1.7);
-    oval(ctx, "#3a2216", x + 0.5, -106, 1.3, 1.6);
-    oval(ctx, "#fff", x + 0.9, -106.6, 0.45, 0.45);
-    stroke(ctx, INK, 0.9, `M${x - w - 0.4} -106.6 Q${x} -109 ${x + w + 0.4} -107.2`);
-    stroke(ctx, brow, 1.4, `M${x - w} -110 Q${x} -111.8 ${x + w} -110.6`);
+/** Three-quarter face looking right, with soft cel shading. */
+function face(ctx: Ctx, skin: string, lips: string, brow: string, iris: string): void {
+  shape(ctx, "#dda184", "M-2 -98 L-1.5 -88 L5.5 -88 L5.5 -98 Z", 0);
+  const d = "M-7.5 -109 C-8 -122.5 12 -122.5 12 -109 C12.3 -101.5 9 -96.5 4.5 -93.8 Q3 -93 1.5 -94 C-3.5 -96.5 -7.3 -102 -7.5 -109 Z";
+  shape(ctx, skin, d, 0.6);
+  ctx.save();
+  ctx.clip(new Path2D(d));
+  oval(ctx, "rgba(190,100,80,.2)", -8.5, -103, 5, 11);
+  oval(ctx, "rgba(255,236,220,.5)", 5, -112.5, 5, 3.4);
+  ctx.restore();
+  oval(ctx, "rgba(238,100,118,.3)", -1.8, -101.3, 2.8, 1.8);
+  oval(ctx, "rgba(238,100,118,.3)", 9.8, -101.3, 1.9, 1.6);
+  for (const [x, w] of [[0.6, 3], [7.9, 2.4]] as const) {
+    oval(ctx, "#fffdfb", x, -105.6, w, 2.4);
+    oval(ctx, iris, x + 0.4, -105.4, 1.9, 2.3);
+    oval(ctx, "#140b08", x + 0.5, -105.3, 0.95, 1.2);
+    oval(ctx, "#fff", x + 1.2, -106.5, 0.75, 0.75);
+    oval(ctx, "#fff", x - 0.3, -104.3, 0.35, 0.35);
+    // Upper lash line with a little flick.
+    stroke(ctx, INK, 0.85, `M${x - w} -106.9 Q${x} -109.3 ${x + w} -106.9`);
+    stroke(ctx, brow, 1, `M${x - w} -110.8 Q${x + 0.2} -112.8 ${x + w} -111.2`);
   }
-  stroke(ctx, "#b9745c", 0.9, "M6.5 -104 Q8.4 -101 6.3 -100.4");
-  shape(ctx, lips, "M1.2 -97.6 Q3.5 -99.4 5 -98.4 Q6.5 -99.4 8.6 -97.8 Q5 -94.2 1.2 -97.6 Z", 0);
-  stroke(ctx, "#fff4ee", 0.5, "M3.4 -97.3 Q5 -96.8 6.6 -97.3");
+  stroke(ctx, "#c4826a", 0.7, "M5.6 -101.7 Q7 -100.4 5.4 -100.2");
+  shape(ctx, lips, "M1.6 -97.6 Q3.4 -99 4.8 -98.1 Q6.2 -99 8 -97.8 Q6.6 -95.3 4.8 -95.3 Q3 -95.3 1.6 -97.6 Z", 0);
+  stroke(ctx, "#7a2733", 0.5, "M1.6 -97.6 Q4.8 -96.7 8 -97.8");
+  oval(ctx, "rgba(255,255,255,.55)", 5.6, -96.3, 1.1, 0.45);
 }
 
 export function drawFany(ctx: Ctx, x: number, feet: number, stride: number, facing: 1 | -1, wave: number): void {
@@ -106,11 +116,12 @@ export function drawFany(ctx: Ctx, x: number, feet: number, stride: number, faci
   shape(ctx, leather, "M7 -90 Q14 -87 13 -81 L11 -63 L6 -62 L4 -80 L6 -89 Z");
   stroke(ctx, "#6c6a7a", 0.9, "M-9 -77 L-4 -76 M6 -76 L11 -77 M-1 -80 L-2 -63");
 
-  face(ctx, "#f3c5a8", "#c4616a", "#5a3524");
+  face(ctx, "#f8ccb0", "#d4606e", "#5a3524", "#6e4426");
   // Locks falling over the jacket, then the white cap.
   shape(ctx, hair, "M-6 -114 C-11 -102 -6 -90 -9 -78 Q-10 -70 -4 -72 Q0 -82 -4 -92 Q-6 -104 -2 -112 Z");
   shape(ctx, hair, "M9 -112 C15 -108 12 -98 14 -84 Q15 -74 10 -73 Q8 -80 10 -88 Q13 -102 9 -110 Z");
   stroke(ctx, "#c98a5c", 0.8, "M-8 -100 Q-7 -88 -7 -78 M11 -96 Q10 -86 11 -78");
+  stroke(ctx, "rgba(255,206,160,.55)", 1.8, "M-10 -104 Q-13 -94 -12 -86 M-13 -76 Q-14 -70 -11 -66");
   shape(ctx, blend(ctx, -127, -112, "#ffffff", "#d9d9de"), "M-8 -112 C-9 -129 13 -129 12.5 -113 Q2 -117 -8 -112 Z");
   shape(ctx, "#eeeef2", "M7 -115 Q20 -116 22 -111 Q15 -111 9 -112 Z");
   stroke(ctx, "#bdbdc6", 0.8, "M2 -124 Q4 -119 3 -115");
@@ -150,11 +161,12 @@ export function drawAdela(ctx: Ctx, x: number, feet: number, t: number, facing: 
   shape(ctx, "#1c1b22", "M-17 -68 Q-10 -72 -4 -68 L-6 -56 Q-12 -52 -17 -57 Z");
   stroke(ctx, "#8b8996", 0.9, "M-15 -64 L-6 -63");
 
-  face(ctx, "#f2c3a3", "#9b2740", "#241519");
+  face(ctx, "#f7c8a8", "#a82845", "#241519", "#4a2a1c");
   // Middle parting, with long locks framing the face.
   shape(ctx, hair, "M3 -121 C-12 -123 -13 -104 -11 -92 C-9 -82 -15 -72 -9 -68 Q-2 -72 -3 -86 C-4 -96 -8 -104 -4 -110 Q1 -113 3 -121 Z");
   shape(ctx, hair, "M3 -121 C16 -123 17 -106 14.5 -98 C13 -90 17 -82 12 -77 Q9 -84 11 -94 Q13 -106 10.5 -112 Q5 -114 3 -121 Z");
   stroke(ctx, "#6a545c", 0.8, "M-6 -116 Q-10 -104 -8 -90 M9 -117 Q13 -108 12 -100");
+  stroke(ctx, "rgba(190,170,200,.45)", 1.8, "M-7 -117 Q-10 -112 -10.5 -105 M7 -118.5 Q11 -116 12.5 -111");
 
   const hand = waving ? 23 + Math.sin(t * 8) * 5 : 11 - s * 9;
   const arm = waving ? `M10 -84 Q20 -80 21 -89 L${hand} -105` : `M10 -83 Q16 -73 ${14 - s * 4} -69 L${hand} -57`;
