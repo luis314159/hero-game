@@ -1,5 +1,6 @@
 /** Level data. Levels 1-5 keep the layouts of the first version. */
 import { EXTRAS } from "./extras";
+import { MISSIONS } from "./missions";
 import type { Hazard, Level, Platform, PlatformType, Theme } from "./types";
 
 const GROUND_Y = 462;
@@ -475,9 +476,9 @@ const ALL: Level[] = [
 ];
 
 /** Play order, by level id. */
-const ORDER = [1, 2, 3, 4, 5, 6, 7, 17, 8, 9, 13, 10, 18, 11, 19, 16, 14, 12, 20, 21, 15, ...EXTRAS.map((level) => level.id)];
+const ORDER = [1, 2, 3, 4, 5, 6, 7, 17, 8, 9, 13, 10, 18, 11, 19, 16, 14, 12, 20, 21, 15, ...[...EXTRAS, ...MISSIONS].map((level) => level.id)];
 
-export const LEVELS: Level[] = ORDER.map((id) => [...ALL, ...EXTRAS].find((level) => level.id === id)!);
+export const LEVELS: Level[] = ORDER.map((id) => [...ALL, ...EXTRAS, ...MISSIONS].find((level) => level.id === id)!);
 
 /** Index of the last level of the story; the extras come after it. */
 export const FINALE = LEVELS.findIndex((level) => level.id === 15);

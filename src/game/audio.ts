@@ -37,6 +37,12 @@ export function playSound(event: GameEvent): void {
   else if (event === "stomp") { beep(260, 0.08, 0, 0.12, "square"); beep(120, 0.16, 0.05, 0.12, "square"); }
   else if (event === "boss") [220, 165, 110, 82, 440, 660].forEach((f, i) => beep(f, 0.25, i * 0.1, 0.12, "sawtooth"));
   else if (event === "memory") { beep(659, 0.4, 0, 0.07, "sine"); beep(988, 0.5, 0.14, 0.07, "sine"); }
+  else if (event === "task") [660, 880, 1100].forEach((f, i) => beep(f, 0.14, i * 0.07, 0.09, "square"));
+  else if (event === "size") [300, 380, 480, 600].forEach((f, i) => beep(f, 0.1, i * 0.05, 0.09, "sine"));
+  else if (event === "smash") { beep(90, 0.3, 0, 0.16, "sawtooth"); beep(60, 0.35, 0.05, 0.14, "square"); }
+  else if (event === "load") beep(200, 0.1, 0, 0.1, "square");
+  else if (event === "cannon") { beep(70, 0.35, 0, 0.18, "square"); beep(500, 0.3, 0.04, 0.07); }
+  else if (event === "pinata") { beep(150, 0.12, 0, 0.14, "square"); [880, 1046, 1318, 1568].forEach((f, i) => beep(f, 0.12, 0.08 + i * 0.05, 0.07)); }
   else [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.35, i * 0.13));
 }
 

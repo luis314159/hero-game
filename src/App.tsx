@@ -30,7 +30,8 @@ const CHAPTERS = [
   { name: "Ruedas y ritmo", from: 5, to: 11 },
   { name: "Con Fany y la familia", from: 11, to: 17 },
   { name: "El futuro y la cima", from: 17, to: FINALE + 1 },
-  { name: "Extras: mundos locos", from: FINALE + 1, to: LEVELS.length },
+  { name: "Extras: mundos locos", from: FINALE + 1, to: FINALE + 10 },
+  { name: "Misiones de la familia", from: FINALE + 10, to: LEVELS.length },
 ];
 const TABS: [Tab, string][] = [["map", "Mapa"], ["skins", "Skins"], ["awards", "Logros"], ["help", "Cómo jugar"]];
 
@@ -63,7 +64,8 @@ export function App() {
   }, []);
   const [covers, setCovers] = useState<Record<number, string>>({});
   useEffect(() => {
-    if (image) void thumbnails(LEVELS, paintSkin(image, SKINS[1])).then(setCovers);
+    if (!image) return;
+    void thumbnails(LEVELS, paintSkin(image, SKINS[1]), (id, url) => setCovers((old) => ({ ...old, [id]: url })));
   }, [image]);
   useEffect(() => {
     if (!UNLOCK_ALL) saveProgress(progress);
@@ -120,7 +122,7 @@ export function App() {
         level={LEVELS[index]}
         hero={hero}
         isLast={index === FINALE}
-        character={character}
+        character={LEVELS[index].star ?? character}
         onWin={win}
         onExit={toMenu}
       />
@@ -147,6 +149,8 @@ export function App() {
       ? "¡Llegaron juntos a la cima!"
       : level.goal === "picnic"
       ? "¡Qué bonito paseo! 🌷"
+      : level.goal === "nativity"
+      ? "¡Feliz Navidad! 🌟"
       : level.fight
       ? "¡Venciste al Robo-Nahual!"
       : level.goal === "adela"
@@ -162,7 +166,7 @@ export function App() {
           ))}
         </div>
         <div className={last ? "card finale" : "card"}>
-          {last ? <Party hero={hero} /> : <img className="won-hero" src={heroSrc} alt="" />}
+          {last ? <Party hero={hero} /> : <img className="won-hero" src={level.star ? friends[level.star] : heroSrc} alt="" />}
           <div className="stars big-stars">{"★".repeat(earned)}<span>{"★".repeat(3 - earned)}</span></div>
           <h2>{title}</h2>
           <p><strong>{level.virtue}.</strong> {level.verse}</p>
@@ -231,6 +235,7 @@ export function App() {
                         <span className="tags">
                           {level.drive && <u>{level.sled ? "🛷" : "🚗"}</u>}
                           {level.fight && <u>JEFE</u>}
+                          {level.star && <u>{shortName(level.star)}</u>}
                           {level.dog && <u>🐾 {level.dog.name}</u>}
                         </span>
                       </span>

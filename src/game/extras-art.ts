@@ -8,21 +8,21 @@ import type { DogName, Hazard, Theme } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
 
-function box(ctx: Ctx, color: string, x: number, y: number, w: number, h: number, radius = 0): void {
+export function box(ctx: Ctx, color: string, x: number, y: number, w: number, h: number, radius = 0): void {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
 }
 
-function circle(ctx: Ctx, color: string, x: number, y: number, r: number): void {
+export function circle(ctx: Ctx, color: string, x: number, y: number, r: number): void {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function shape(ctx: Ctx, color: string, points: [number, number][]): void {
+export function shape(ctx: Ctx, color: string, points: [number, number][]): void {
   ctx.fillStyle = color;
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -30,7 +30,7 @@ function shape(ctx: Ctx, color: string, points: [number, number][]): void {
   ctx.fill();
 }
 
-function label(ctx: Ctx, text: string, x: number, y: number, size: number, color: string, font = "Archivo, sans-serif"): void {
+export function label(ctx: Ctx, text: string, x: number, y: number, size: number, color: string, font = "Archivo, sans-serif"): void {
   ctx.fillStyle = color;
   ctx.font = `800 ${size}px ${font}`;
   ctx.textAlign = "center";

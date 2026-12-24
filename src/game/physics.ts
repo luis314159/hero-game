@@ -1,6 +1,6 @@
 /** Pure game simulation: no DOM, no React, so it can be unit tested. */
 import { pickupsFor, type Pickup, type PickupKind } from "./pickups";
-import type { Beat, Enemy, Hazard, Input, Level, Platform } from "./types";
+import type { Beat, Cannon, Enemy, Hazard, Input, Level, Platform } from "./types";
 
 export const MAX_HEARTS = 5;
 
@@ -24,6 +24,10 @@ export const ENEMY = { w: 46, h: 40 };
 export const BOSS = { w: 130, h: 118 };
 /** How long the boss stays dizzy after a stomp. */
 const BOSS_REST = 1.3;
+/** How long the hero must stand still for the dog to dig. */
+const DIG_TIME = 0.7;
+/** Seconds on the grill before getting burnt. */
+const BURN_TIME = 0.9;
 
 export interface Player {
   x: number;
@@ -82,9 +86,36 @@ export interface World {
   bossRest: number;
   /** How many memories have been passed. */
   memory: number;
+  /** Digs or orders already done, and the latest one. */
+  tasks: Set<number>;
+  task: number;
+  digging: number;
+  /** Seconds left to deliver everything. */
+  clock: number;
+  /** 1 is normal; smaller fits in tunnels, bigger breaks walls. */
+  size: number;
+  safeSize: number;
+  /** Walls or piñatas already broken. */
+  broken: Set<number>;
+  /** Cannon the hero is inside of, or -1. */
+  cannon: number;
+  loaded: number;
+  /** Flying out of a cannon. */
+  flung: boolean;
+  reload: number;
+  /** Fading light of the last bark. */
+  light: number;
+  moving: boolean;
+  /** 1 means burnt. */
+  heat: number;
+  /** Left and right are swapped. It only changes when the direction keys do. */
+  swapped: boolean;
+  keys: number;
+  /** Recent positions, for the shadow to repeat. */
+  steps: { x: number; y: number; t: number; facing: 1 | -1 }[];
 }
 
-export type GameEvent = "jump" | "land" | "rune" | "fall" | "win" | "spring" | "pickup" | "hurt" | "dog" | "flip" | "portal" | "stomp" | "boss" | "memory";
+export type GameEvent = "jump" | "land" | "rune" | "fall" | "win" | "spring" | "pickup" | "hurt" | "dog" | "flip" | "portal" | "stomp" | "boss" | "memory" | "task" | "size" | "smash" | "load" | "cannon" | "pinata";
 
 export function createWorld(level: Level): World {
   const size = level.drive ? CAR : RUNNER;
@@ -123,7 +154,45 @@ export function createWorld(level: Level): World {
     bossHp: level.fight?.hp ?? 0,
     bossRest: 0,
     memory: 0,
+    tasks: new Set(),
+    task: -1,
+    digging: 0,
+    clock: level.clock ?? 0,
+    size: 1,
+    safeSize: 1,
+    broken: new Set(),
+    cannon: -1,
+    loaded: 0,
+    flung: false,
+    reload: 0,
+    light: 1,
+    moving: false,
+    heat: 0,
+    swapped: false,
+    keys: 0,
+    steps: [],
   };
+}
+
+/** Grows or shrinks the hero, keeping the feet where they are. */
+function resize(world: World, size: number): void {
+  const p = world.player;
+  const w = RUNNER.w * size;
+  const h = RUNNER.h * size;
+  Object.assign(p, { x: p.x + (p.w - w) / 2, y: p.y + p.h - h, w, h });
+  world.size = size;
+}
+
+export const cannonAngle = (c: Cannon, time: number): number => c.angle + c.swing * Math.sin((time / c.period) * Math.PI * 2);
+
+/** How many digs or doors the level has. */
+export const taskCount = (level: Level): number => (level.digs ?? level.orders ?? []).length;
+
+/** What the shadow is repeating now, once it has woken up. */
+export function shadowAt(world: World): World["steps"][number] | null {
+  const { shadow } = world.level;
+  const first = world.steps[0];
+  return shadow && first && world.time - first.t >= shadow ? first : null;
 }
 
 export const isOn = (beat: Beat, time: number): boolean => (time + beat.offset) % beat.period < beat.on;
@@ -161,7 +230,19 @@ function steer(world: World, input: Input, dt: number): void {
     p.vx += Math.max(-change, Math.min(change, target - p.vx));
     return;
   }
-  const dir = Number(input.right) - Number(input.left);
+  const keys = Number(input.right) - Number(input.left);
+  // Whoever walks into a swapped zone keeps going until the keys change.
+  if (level.swaps && keys !== world.keys) {
+    const middle = p.x + p.w / 2;
+    world.swapped = level.swaps.some((s) => middle > s.x && middle < s.x + s.w);
+    world.keys = keys;
+  }
+  const dir = world.swapped ? -keys : keys;
+  if (world.flung) {
+    // Shot out of a cannon: only a nudge is possible.
+    p.vx += dir * 420 * dt;
+    return;
+  }
   if (dir !== 0) {
     p.vx += dir * (p.grounded ? 2600 : 1700) * dt;
     p.facing = dir > 0 ? 1 : -1;
@@ -179,9 +260,29 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   const events: GameEvent[] = [];
   const { level, player: p } = world;
   const gravity = GRAVITY * (level.gravity ?? 1) * (world.floaty > 0 ? 0.7 : 1) * (level.swim ? SWIM.gravity : 1);
-  for (const key of ["boost", "strong", "jumps", "floaty", "grace", "warp", "bossRest"] as const) world[key] = Math.max(0, world[key] - dt);
+  for (const key of ["boost", "strong", "jumps", "floaty", "grace", "warp", "bossRest", "reload"] as const) world[key] = Math.max(0, world[key] - dt);
   const before = world.time;
-  world.time += dt;
+  world.moving = !p.grounded || input.left || input.right || input.jump || Math.abs(p.vx) > 20;
+  world.time += level.frozen && !world.moving ? dt * 0.03 : dt;
+  world.light = Math.max(0, world.light - dt / 1.8);
+
+  // Inside a cannon there is only one thing to do.
+  const cannon = level.cannons?.[world.cannon];
+  if (cannon) {
+    world.loaded += dt;
+    if (input.jumpPressed || (cannon.auto && world.loaded > 0.6)) {
+      const angle = (cannonAngle(cannon, world.time) * Math.PI) / 180;
+      p.vx = Math.sin(angle) * cannon.power;
+      p.vy = -Math.cos(angle) * cannon.power;
+      p.facing = p.vx < 0 ? -1 : 1;
+      p.jumpBuffer = 0;
+      world.cannon = -1;
+      world.flung = true;
+      world.reload = 0.45;
+      events.push("cannon");
+    }
+    return events;
+  }
 
   for (const [index, age] of world.crumbling) {
     if (age > CRUMBLE_RESPAWN) world.crumbling.delete(index);
@@ -205,6 +306,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
 
   steer(world, input, dt);
 
+  const leap = world.size > 1 ? 1.2 : world.size < 1 ? 0.8 : 1;
   // Jump buffering and coyote time make the controls forgiving.
   p.jumpBuffer = input.jumpPressed ? 0.14 : p.jumpBuffer - dt;
   p.coyote -= dt;
@@ -230,7 +332,8 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
       events.push("flip");
     }
   } else if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0)) {
-    p.vy = -JUMP_SPEED;
+    p.vy = -JUMP_SPEED * leap;
+    world.light = 1;
     p.grounded = false;
     p.coyote = 0;
     p.jumpBuffer = 0;
@@ -244,8 +347,8 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   const middle = { x: p.x + p.w / 2, y: p.y + p.h / 2 };
   const wind = level.winds?.find((w) => middle.x > w.x && middle.x < w.x + w.w && middle.y > w.y && middle.y < w.y + w.h);
   // Variable jump height. Springs launch past the cut-off on purpose.
-  const cuts = !level.flying && !level.swim && !level.flip && !wind;
-  if (cuts && !input.jump && p.vy < -260 && p.vy >= -JUMP_SPEED) p.vy += gravity * 1.9 * dt;
+  const cuts = !level.flying && !level.swim && !level.flip && !wind && !world.flung;
+  if (cuts && !input.jump && p.vy < -260 && p.vy >= -JUMP_SPEED * leap) p.vy += gravity * 1.9 * dt;
   p.vy = Math.max(-980, Math.min(p.vy + gravity * world.flip * dt, 980));
   if (level.swim && !wind) p.vy = Math.min(p.vy, SWIM.sink);
   if (wind) {
@@ -270,6 +373,17 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
 
   const { fight } = level;
   if (fight && world.bossHp > 0 && p.x + p.w > fight.wall && p.x + p.w / 2 < fight.wall) p.x = fight.wall - p.w;
+  if (level.gate && world.tasks.size < taskCount(level) && p.x + p.w > level.gate && p.x + p.w / 2 < level.gate + 20) p.x = level.gate - p.w;
+  level.walls?.forEach((w, index) => {
+    if (world.broken.has(index) || p.x >= w.x + w.w || p.x + p.w <= w.x || p.y >= w.y + w.h || p.y + p.h <= w.y) return;
+    if (world.size > 1) {
+      world.broken.add(index);
+      events.push("smash");
+    } else {
+      p.x = p.x + p.w / 2 < w.x + w.w / 2 ? w.x - p.w : w.x + w.w;
+      p.vx = 0;
+    }
+  });
 
   const prevBottom = p.y + p.h;
   p.y += p.vy * dt;
@@ -315,6 +429,54 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   const nearThorns = (behind: number, ahead: number): boolean =>
     level.thorns.some((t) => center > t.x - ahead && center < t.x + t.w + behind);
 
+  if (p.grounded) world.flung = false;
+  if (world.reload === 0) {
+    const index = (level.cannons ?? []).findIndex((c) => Math.hypot(c.x - center, c.y - p.y - p.h / 2) < 60);
+    const c = level.cannons?.[index];
+    if (c) {
+      Object.assign(p, { x: c.x - p.w / 2, y: c.y - p.h / 2, vx: 0, vy: 0, grounded: false, coyote: 0 });
+      Object.assign(world, { cannon: index, loaded: 0, flung: false });
+      events.push("load");
+      return events;
+    }
+  }
+  const tonic = level.tonics?.find((q) => q.size !== world.size && Math.abs(q.x - center) < p.w / 2 + 12 && q.y > p.y - 12 && q.y < p.y + p.h + 12);
+  if (tonic) {
+    resize(world, tonic.size);
+    events.push("size");
+  }
+  // Digging takes standing still; at a door it is enough to get there.
+  const spot = (level.digs ?? level.orders ?? []).findIndex(
+    (d, index) => !world.tasks.has(index) && Math.abs(d.x - center) < 44 && Math.abs(d.y - p.y - p.h) < (level.digs ? 4 : 60),
+  );
+  world.digging = level.digs && spot >= 0 && p.grounded && Math.abs(p.vx) < 30 ? world.digging + dt : 0;
+  if (spot >= 0 && (level.orders || world.digging > DIG_TIME)) {
+    world.tasks.add(spot);
+    world.task = spot;
+    world.digging = 0;
+    world.clock += level.bonus ?? 0;
+    events.push("task");
+  }
+  level.pinatas?.forEach((q, index) => {
+    if (world.broken.has(index) || fallSpeed >= 0 || Math.abs(q.x - center) > 46 || p.y > q.y + 34 || p.y < q.y - 30) return;
+    world.broken.add(index);
+    world.tokens += 8;
+    p.vy = 60;
+    events.push("pinata");
+  });
+  const onGrill = p.grounded && (standing as Platform | null)?.hot;
+  world.heat = Math.max(0, world.heat + (onGrill ? dt / BURN_TIME : -dt * 1.5));
+  const burnt = world.heat >= 1;
+  if (burnt) world.heat = 0;
+  let shadowed = false;
+  if (level.shadow) {
+    // It wakes up with the first move.
+    if (world.steps.length || world.moving) world.steps.push({ x: p.x, y: p.y, t: world.time, facing: p.facing });
+    while (world.steps.length > 1 && world.time - world.steps[1].t >= level.shadow) world.steps.shift();
+    const at = shadowAt(world);
+    shadowed = at !== null && Math.abs(at.x - p.x) < p.w - 8 && Math.abs(at.y - p.y) < p.h - 14;
+  }
+
   if (p.grounded && standing !== null) {
     const s: Platform = standing;
     if (level.doubleJump || world.jumps > 0) p.airJumps = 1;
@@ -331,10 +493,11 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
       const runway = level.drive ? 340 : 34;
       const clear = level.drive ? !nearThorns(110, 340) : !nearThorns(70, 70);
       const beam = level.lasers?.some((l) => Math.abs(l.x - center) < 90);
-      if (isSolid(s) && center > s.x + 34 && center < s.x + s.w - runway && clear && !beam) {
+      if (isSolid(s) && !s.hot && center > s.x + 34 && center < s.x + s.w - runway && clear && !beam) {
         p.safeX = p.x;
         p.safeY = p.y;
         world.safeFlip = world.flip;
+        world.safeSize = world.size;
       }
       if (level.pads?.some((pad) => center > pad.x && center < pad.x + pad.w)) world.boost = Math.max(world.boost, 1.5);
     }
@@ -371,7 +534,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     if (world.collected.has(index)) return;
     const hit = level.drive
       ? Math.hypot(Math.max(p.x - rune.x, 0, rune.x - p.x - p.w), Math.max(p.y - rune.y, 0, rune.y - p.y - p.h)) < 34
-      : Math.hypot(center - rune.x, p.y + p.h / 2 - rune.y) < 62;
+      : Math.hypot(center - rune.x, p.y + p.h / 2 - rune.y) < 62 * Math.max(1, world.size);
     if (hit) {
       world.collected.add(index);
       events.push("rune");
@@ -409,7 +572,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   level.enemies?.forEach((e, index) => {
     if (world.stomped.has(index)) return;
     const touch = meets(enemyX(e, world.time), ENEMY.w, e.y - ENEMY.h, e.y);
-    if (touch === "stomp" || (touch && world.strong > 0)) {
+    if (touch === "stomp" || (touch && (world.strong > 0 || world.size > 1))) {
       world.stomped.add(index);
       if (touch === "stomp") bounce();
       events.push("stomp");
@@ -465,7 +628,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     events.push("dog");
   }
 
-  let hit = (hitThorns || hitHazard || hitLaser || bitten) && world.strong === 0 && world.grace === 0;
+  let hit = (hitThorns || hitHazard || hitLaser || bitten || burnt || shadowed) && world.strong === 0 && world.grace === 0;
   if (hit && world.shield) {
     world.shield = false;
     world.grace = 1.4;
@@ -488,6 +651,11 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     lost = world.rivalX >= level.flagX && center < level.flagX;
   }
 
+  if (level.clock && world.tasks.size < taskCount(level)) {
+    world.clock -= dt;
+    if (world.clock <= 0) lost = true;
+  }
+
   if (p.y > (level.swim ? 480 : FALL_LIMIT) || p.y < -260 || hit || caught || lost || world.hearts <= 0) {
     world.falls += 1;
     if (!level.calm) world.hearts -= 1;
@@ -497,11 +665,21 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
       world.raceStart = world.time;
       world.rivalX = 150;
       p.safeX = 150;
-      p.safeY = GROUND_Y - p.h;
+      p.safeY = GROUND_Y - (level.drive ? CAR.h : RUNNER.h);
+      world.safeSize = 1;
+      if (level.clock) {
+        world.clock = level.clock;
+        world.tasks.clear();
+      }
       world.safeFlip = 1;
       world.bossHp = fight?.hp ?? 0;
     }
     world.flip = world.safeFlip;
+    world.flung = false;
+    world.light = 1;
+    world.heat = 0;
+    world.steps = [];
+    if (world.size !== world.safeSize) resize(world, world.safeSize);
     // A moment to get going again before anything can hurt.
     world.grace = 1.2;
     Object.assign(p, { x: p.safeX, y: p.safeY, vx: 0, vy: 0, grounded: true, jumpBuffer: 0 });

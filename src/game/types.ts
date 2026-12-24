@@ -14,6 +14,8 @@ export interface Platform {
   beat?: Beat;
   /** Conveyor belt: drags whoever stands on it at this speed (px/s). */
   belt?: number;
+  /** Grill: burns whoever stays on it. */
+  hot?: boolean;
   /** Ground hanging upside down. */
   ceiling?: boolean;
 }
@@ -35,7 +37,7 @@ export interface Hazard {
   x: number;
   y: number;
   r: number;
-  kind: "rock" | "weight" | "meteor" | "speaker" | "clown" | "balloon" | "drone" | "puffer" | "jelly" | "bird";
+  kind: "rock" | "weight" | "meteor" | "speaker" | "clown" | "balloon" | "drone" | "puffer" | "jelly" | "bird" | "alarm";
   move?: { axis: "x" | "y"; range: number; period: number };
 }
 
@@ -47,8 +49,10 @@ export interface Theme {
   soil: string;
   decoration:
     | "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "canyon" | "city" | "matrix" | "none"
-    | "dream" | "reef" | "cinema" | "chip" | "chalk" | "kites" | "gears" | "willow";
+    | "dream" | "reef" | "cinema" | "chip" | "chalk" | "kites" | "gears" | "willow" | "park" | "barrio";
   weather: "none" | "snow" | "rain" | "stars" | "embers";
+  /** Fades the scenery so it does not compete with what matters. */
+  soft?: boolean;
   /** Real photo used as the far background. */
   photo?: "lake" | "forest";
 }
@@ -60,6 +64,18 @@ export interface Enemy {
   y: number;
   range: number;
   period: number;
+}
+
+/** Degrees from the vertical, swinging back and forth. */
+export interface Cannon {
+  x: number;
+  y: number;
+  angle: number;
+  swing: number;
+  period: number;
+  power: number;
+  /** Fires by itself. */
+  auto?: boolean;
 }
 
 export type DogName = "Yuuki" | "Jupy" | "Jaleita" | "Lobito";
@@ -89,7 +105,7 @@ export interface Level {
   /** What the chasing thing looks like. */
   chaser?: "storm" | "nahual" | "avalanche";
   /** What waits at the end instead of a flag. */
-  goal?: "fany" | "fit" | "adela" | "picnic";
+  goal?: "fany" | "fit" | "adela" | "picnic" | "nativity";
   /** A dog waiting somewhere in the level; it follows the hero once found. */
   dog?: { name: DogName; x: number };
   /** All the dogs run along from the start. */
@@ -135,6 +151,34 @@ export interface Level {
   memories?: { x: number; icon: string; text: string }[];
   /** The dogs pull a sled instead of the Civic. */
   sled?: boolean;
+  /** Who is played here, whatever was chosen in the menu. */
+  star?: "fany" | "adela" | DogName;
+  /** A dog that comes along from the start. */
+  buddy?: DogName;
+  /** Closed until every dig or order is done. */
+  gate?: number;
+  /** Buried things: stand still on one and the dog digs it out. */
+  digs?: (Point & { item: string; text: string })[];
+  /** Doors to call at. */
+  orders?: (Point & { text: string })[];
+  /** Seconds to begin with, and how many each delivery adds. */
+  clock?: number;
+  bonus?: number;
+  /** Change the size of the hero. */
+  tonics?: (Point & { size: number })[];
+  /** Only a giant breaks them. */
+  walls?: { x: number; y: number; w: number; h: number }[];
+  cannons?: Cannon[];
+  /** Time only runs while the hero moves. */
+  frozen?: boolean;
+  /** Pitch black; every jump lights it up for a moment. */
+  dark?: boolean;
+  /** Zones where left and right are swapped. */
+  swaps?: { x: number; w: number }[];
+  /** A shadow repeats every move this many seconds later. */
+  shadow?: number;
+  /** Broken by jumping into them from below. */
+  pinatas?: Point[];
   /** Nothing in this level hurts. */
   calm?: boolean;
 }

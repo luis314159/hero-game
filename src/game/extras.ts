@@ -2,21 +2,22 @@
 import type { Hazard, Level, Platform, Theme } from "./types";
 
 const GROUND_Y = 462;
+export { GROUND_Y as GROUND };
 
-const ground = (x: number, w: number, belt?: number): Platform => ({ x, y: GROUND_Y, w, h: 120, type: "ground", belt });
+export const ground = (x: number, w: number, belt?: number): Platform => ({ x, y: GROUND_Y, w, h: 120, type: "ground", belt });
 /** Ground hanging upside down: `bottom` is where the hero runs. */
 const ceiling = (x: number, w: number, bottom = 90): Platform => ({ x, y: bottom - 120, w, h: 120, type: "ground", ceiling: true });
-const ledge = (x: number, y: number, w: number, type: Platform["type"] = "wood"): Platform => ({ x, y, w, h: 24, type });
-const mover = (x: number, y: number, w: number, axis: "x" | "y", range: number, period: number): Platform => ({
+export const ledge = (x: number, y: number, w: number, type: Platform["type"] = "wood"): Platform => ({ x, y, w, h: 24, type });
+export const mover = (x: number, y: number, w: number, axis: "x" | "y", range: number, period: number): Platform => ({
   x, y, w, h: 24, type: "moving", move: { axis, range, period },
 });
 /** A platform that is only there on its beat; `second` starts half a cycle later. */
 const flicker = (x: number, y: number, w: number, second = false): Platform => ({
   x, y, w, h: 24, type: "wood", beat: { period: 2.4, on: 1.5, offset: second ? 1.2 : 0 },
 });
-const rock = (x: number, y: number, w: number, h: number): Platform => ({ x, y, w, h, type: "stone" });
-const spring = (x: number): Platform => ({ x, y: GROUND_Y - 16, w: 90, h: 16, type: "spring" });
-const hazard = (kind: Hazard["kind"], x: number, y: number, r: number, move?: Hazard["move"]): Hazard => ({ kind, x, y, r, move });
+export const rock = (x: number, y: number, w: number, h: number): Platform => ({ x, y, w, h, type: "stone" });
+export const spring = (x: number): Platform => ({ x, y: GROUND_Y - 16, w: 90, h: 16, type: "spring" });
+export const hazard = (kind: Hazard["kind"], x: number, y: number, r: number, move?: Hazard["move"]): Hazard => ({ kind, x, y, r, move });
 
 const dream: Theme = {
   sky: ["#5b2a86", "#d0679d", "#ffd6a5"], ridge: "#8a4fa3", trees: ["#6d3f8f", "#4f2c70"],

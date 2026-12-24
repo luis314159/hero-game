@@ -133,4 +133,44 @@ export const STORY: Record<number, { intro: Line[]; outro: Line[] }> = {
     intro: [["narrador", "Sin monstruos, sin prisa, sin reloj. Solo una tarde bonita."], ["fany", "¿A dónde vamos?"], ["luis", "A caminar. El lugar es lo de menos."]],
     outro: [["fany", "¿Y si nos quedamos otro ratito?"], ["luis", "Todos los ratitos que quieras, chaparrita. 🌷"], ["narrador", "Fin. (Ahora sí.)"]],
   },
+  31: {
+    intro: [["adela", "¿Alguien ha visto mis llaves? ¿Y mi celular? ¿Y mis lentes?"], ["luis", "Los lentes los traes puestos."], ["adela", "¡LOS OTROS! Lobito, ven. Tú sí me quieres."], ["lobito", "*snif snif* ¡Woof!"]],
+    outro: [["adela", "¡Las encontramos! Lobito, eres mi favorito."], ["luis", "¿Y yo?"], ["adela", "Tú no encontraste nada, menso."]],
+  },
+  32: {
+    intro: [["fany", "Llegó un pedido grande para Itzha. ¡Qué emoción!"], ["luis", "¿Para cuándo?"], ["fany", "Para hace cinco minutos."], ["luis", "…Te detengo la puerta."]],
+    outro: [["fany", "¡Todo entregado! Itzha no falla."], ["luis", "Estoy orgulloso de ti, jefa. ❤"], ["fany", "Acaba de llegar otro pedido. Es del doble."]],
+  },
+  33: {
+    intro: [["luis", "Un espresso y un taco, por favor."], ["narrador", "Nadie leyó la letra chiquita del menú. Ni la grandota."]],
+    outro: [["luis", "Rompí cuatro muros y cupe en una coladera."], ["fany", "¿Y pagaste el taco?"], ["luis", "…"]],
+  },
+  34: {
+    intro: [["luis", "Yuuki, no te metas ahí. Yuuki. YUUKI."], ["yuuki", "¡Guau!"], ["narrador", "¡PUM!"]],
+    outro: [["yuuki", "*aterriza con estilo*"], ["luis", "Casi me da un infarto."], ["yuuki", "*quiere otra vez*"]],
+  },
+  35: {
+    intro: [["narrador", "Lunes. 6:00 a. m. Suena la alarma."], ["luis", "Cinco minutitos más…"], ["narrador", "Y el tiempo, por una vez, le hizo caso."]],
+    outro: [["luis", "¡Llegué puntual!"], ["adela", "Hoy es día festivo."], ["luis", "…"]],
+  },
+  36: {
+    intro: [["fany", "¡Se fue la luz! ¿Quién trae lámpara?"], ["jupy", "¡GUAU!"], ["luis", "¿Vieron eso? ¡Cuando ladra, alumbra!"]],
+    outro: [["narrador", "Jupy llegó hasta el interruptor y lo apretó con la nariz."], ["fany", "¡Mi lamparita con patas!"], ["jupy", "*colita feliz*"]],
+  },
+  37: {
+    intro: [["luis", "Yo me encargo del carbón. Soy ingeniero."], ["adela", "La última vez incendiaste el toldo."], ["luis", "Detalles."]],
+    outro: [["fany", "¿Y la carne?"], ["luis", "Se me olvidó ponerla."], ["lobito", "*eructo* …woof."]],
+  },
+  38: {
+    intro: [["adela", "Le hice una mejora a tu control. 😇"], ["luis", "¿Qué mejora?"], ["adela", "Ya verás. O no verás. Jijiji."]],
+    outro: [["luis", "Lo pasé al revés y con los ojos cerrados."], ["adela", "Mentiroso. Te grabé."]],
+  },
+  39: {
+    intro: [["jaleita", "*mira su sombra*"], ["narrador", "La sombra la miró de regreso. Y empezó a correr."]],
+    outro: [["jaleita", "*le enseña la lengua a la sombra*"], ["luis", "¿A quién le ladras, bonita?"], ["narrador", "La sombra movió la cola. Solo quería jugar."]],
+  },
+  40: {
+    intro: [["fany", "Es Nochebuena. ¡Vamos a pedir posada!"], ["adela", "Yo quiero la piñata."], ["luis", "En el nombre del cielo… ¡todos juntos!"]],
+    outro: [["narrador", "Detrás de la última puerta había un pesebre, y con eso bastaba."], ["fany", "Feliz Navidad, amor. ❤"], ["adela", "Feliz Navidad, menso."], ["luis", "Feliz Navidad, familia. ¡Viva Cristo Rey!"]],
+  },
 };

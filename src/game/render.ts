@@ -4,6 +4,7 @@ import lakeUrl from "../assets/photos/lake.webp";
 import { drawCar, drawFit } from "./car";
 import { drawFany, nameTag } from "./people";
 import { drawAlien, drawHeart, drawNahual, drawUfo } from "./characters";
+import { drawAlarm, drawCarried, drawMission, drawMissionProp, drawMissionVeil, drawNativity, shadowSpot } from "./missions-art";
 import { drawBat, drawDog, drawPickup, drawWeb } from "./friends";
 import { RUN_SPEED, isGone, isOn, platformAt, type World } from "./physics";
 import { drawCivic } from "./sprites";
@@ -129,7 +130,8 @@ function drawProp(ctx: Ctx, theme: Theme, x: number, base: number, h: number, co
   } else {
     // Kept soft so it never competes with platforms and runes.
     ctx.globalAlpha = 0.6;
-    drawExtraProp(ctx, theme, x, base, h, color, i, t);
+    if (theme.decoration === "park" || theme.decoration === "barrio") drawMissionProp(ctx, theme.decoration, x, base, h, color, i);
+    else drawExtraProp(ctx, theme, x, base, h, color, i, t);
   }
 }
 
@@ -187,7 +189,7 @@ function drawBackground(ctx: Ctx, theme: Theme, cam: Camera, t: number): void {
         const x = i * gap + seeded(i * 13 + li) * 44 + cam.x * (1 - layer.par);
         const base = spread > 1 ? layer.base - 80 : layer.base;
         // Stage scenery stays faint so it is not mistaken for an obstacle.
-        ctx.globalAlpha = theme.decoration === "stage" ? 0.4 : 1;
+        ctx.globalAlpha = theme.decoration === "stage" ? 0.4 : theme.soft ? 0.35 : 1;
         drawProp(ctx, theme, x, base, layer.size + seeded(i * 29 + li) * 100, theme.trees[li], i + li, t);
         ctx.globalAlpha = 1;
       }
@@ -251,6 +253,7 @@ function drawPlatform(ctx: Ctx, theme: Theme, r: Platform, t: number): void {
 }
 
 function drawHazard(ctx: Ctx, h: Hazard, t: number): void {
+  if (h.kind === "alarm") return drawAlarm(ctx, h, t);
   if (drawExtraHazard(ctx, h, t)) return;
   const { x, y, r } = h;
   if (h.kind === "weight") {
@@ -339,6 +342,30 @@ function drawStorm(ctx: Ctx, chaseX: number, cam: Camera, t: number): void {
   }
 }
 
+let silhouette: CanvasRenderingContext2D | null = null;
+
+/** A friend painted black with a purple glow. Canvas filters are missing in some Safari versions, so it is tinted by hand. */
+function drawShadow(ctx: Ctx, who: Friend, x: number, feet: number, facing: 1 | -1, t: number): void {
+  if (!silhouette) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 440;
+    canvas.height = 440;
+    silhouette = canvas.getContext("2d")!;
+  }
+  const s = silhouette;
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.globalCompositeOperation = "source-over";
+  s.clearRect(0, 0, 440, 440);
+  s.setTransform(2.6, 0, 0, 2.6, 220, 420);
+  drawFriend(s, who, 0, 0, t * 14, facing, t);
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.globalCompositeOperation = "source-in";
+  s.fillStyle = "#0a0412";
+  s.fillRect(0, 0, 440, 440);
+  circle(ctx, `rgba(176,70,255,${0.28 + 0.08 * Math.sin(t * 8)})`, x, feet - 38, 62);
+  ctx.drawImage(s.canvas, x - 110, feet - 210, 220, 220);
+}
+
 /** Recent hero positions, so the companion can follow them. */
 const trail: { x: number; feet: number; t: number; facing: 1 | -1 }[] = [];
 
@@ -348,7 +375,7 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   ctx.translate(-cam.x, -cam.y);
   drawBackground(ctx, level.theme, cam, t);
   // Night levels get bats in the sky and a web in the corner.
-  if (level.theme.weather === "stars" && level.theme.decoration !== "space") {
+  if (level.theme.weather === "stars" && level.theme.decoration !== "space" && level.goal !== "nativity") {
     for (let i = 0; i < 6; i++) {
       const x = cam.x + ((seeded(i + 40) * cam.viewW + t * (30 + i * 9)) % (cam.viewW + 80)) - 40;
       drawBat(ctx, x, cam.y + 110 + seeded(i + 90) * 130 + Math.sin(t * 2 + i) * 14, 0.6 + seeded(i) * 0.6, t * 10 + i, "#05030d");
@@ -369,6 +396,7 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     drawPlatform(ctx, level.theme, { ...r, x: r.x + shake }, t);
   });
   drawExtras(ctx, world, t);
+  drawMission(ctx, world, t);
 
   for (const thorn of level.thorns) {
     if (level.sled) {
@@ -425,6 +453,7 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     }
   };
   if (level.goal === "picnic") drawPicnic(ctx, goalX + 60, t);
+  else if (level.goal === "nativity") drawNativity(ctx, goalX + 70, t);
   else if (level.goal) {
     if (level.goal === "adela") {
       friend("adela", goalX, 456, 0, -1);
@@ -488,7 +517,7 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   }
 
   const feet = p.y + p.h;
-  const dogs = level.pack ? PACK : level.dog && world.dogFound ? [level.dog.name] : [];
+  const dogs = level.pack ? PACK : level.buddy ? [level.buddy] : level.dog && world.dogFound ? [level.dog.name] : [];
   const followers: ("Fany" | "Adela" | DogName)[] = [
     ...(level.companion ? (["Fany"] as const) : []),
     ...(level.sister ? (["Adela"] as const) : []),
@@ -513,9 +542,14 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     const color = world.strong > 0 ? "200,241,53" : "255,209,102";
     circle(ctx, `rgba(${color},${0.2 + 0.08 * Math.sin(t * 8)})`, p.x + p.w / 2, p.y + p.h / 2 - (level.drive ? 8 : 14), level.drive ? 92 : 72);
   }
+  const shadow = shadowSpot(world);
+  if (shadow) {
+    drawShadow(ctx, as === "luis" ? "Jaleita" : as, shadow.x, shadow.feet, shadow.facing, t);
+  }
   ctx.save();
   // Blink during the grace period.
   ctx.globalAlpha = world.grace > 0 && Math.sin(t * 30) > 0 ? 0.35 : 1;
+  if (world.cannon >= 0) ctx.globalAlpha = 0;
   if (world.flip < 0) {
     // Upside down: feet on the ceiling.
     ctx.translate(0, p.y * 2 + p.h);
@@ -534,15 +568,15 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
     else drawCar(ctx, hero, level.theme.photo === "forest", level.passenger && as !== "fany", as === "luis" ? undefined : as);
   } else if (as !== "luis") {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
-    const size = as === "fany" || as === "adela" ? 1.05 : 1.3;
+    const size = (as === "fany" || as === "adela" ? 1.05 : 1.3) * world.size;
     ctx.translate(p.x + p.w / 2, feet - Math.abs(Math.sin(p.runPhase)) * 5 * running);
     ctx.scale(size, size);
     drawFriend(ctx, as, 0, 0, running > 0.05 || !p.grounded ? p.runPhase || 1 : 0, p.facing, t);
-    if (world.flip > 0 && (as === "fany" || as === "adela")) nameTag(ctx, as === "fany" ? "Fany" : "Adela", 0, -138);
+    if (world.flip > 0 && !level.star && (as === "fany" || as === "adela")) nameTag(ctx, as === "fany" ? "Fany" : "Adela", 0, -138);
   } else if (hero) {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
     const bob = -Math.abs(Math.sin(p.runPhase)) * 6 * running;
-    const height = 138;
+    const height = 138 * world.size;
     const width = height * (hero.width / hero.height);
     ctx.translate(p.x + p.w / 2, feet + bob);
     ctx.scale(p.facing, 1);
@@ -570,6 +604,8 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   }
   else if (level.chaser === "avalanche") drawAvalanche(ctx, world.chaseX, cam, t);
   else if (level.chase) drawStorm(ctx, world.chaseX, cam, t);
+  drawCarried(ctx, world, t);
   drawVeil(ctx, world, cam, t);
+  drawMissionVeil(ctx, world, cam, t);
   ctx.restore();
 }

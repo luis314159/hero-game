@@ -6,7 +6,7 @@ import { Scene } from "./Scene";
 import { STORY } from "../game/story";
 import { shortName, type Character } from "../game/cast";
 import { burst, drawParticles, type Particle } from "../game/fx";
-import { MAX_HEARTS, createWorld, step } from "../game/physics";
+import { MAX_HEARTS, createWorld, step, taskCount } from "../game/physics";
 import { PICKUP_TEXT } from "../game/pickups";
 import { drawWorld, type Camera } from "../game/render";
 import { clock } from "../game/storage";
@@ -168,6 +168,28 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
             say(level.flying ? "¡Choque!" : world.last === "communism" ? PICKUP_TEXT.communism : "¡El escudo te salvó!");
           }
           if (event === "portal") say(level.portals![world.portal].say);
+          if (event === "task") {
+            say((level.digs ?? level.orders)![world.task].text);
+            burst(particles, "rune", at.x, at.y - 30, 20);
+          }
+          if (event === "size") {
+            say(world.size > 1 ? "¡SOY ENORMEEE! 🌮" : world.size < 1 ? "Ay, qué chiquito… ☕" : "Talla normal 💧");
+            burst(particles, "dust", at.x, at.y, 16);
+          }
+          if (event === "smash") {
+            shake = 0.45;
+            burst(particles, "fall", at.x, at.y - 60, 34);
+            say(pick(["¡CRASH!", "¡Con permiso!", "¡Yo lo pago!"]));
+          }
+          if (event === "cannon") {
+            shake = 0.2;
+            burst(particles, "dust", at.x, at.y, 16);
+          }
+          if (event === "pinata") {
+            burst(particles, "rune", p.x + p.w / 2, p.y - 10, 40);
+            say(pick(["¡Dale, dale, dale! 🪅", "¡Dulces! +8 tokens", "¡No pierdas el tino!"]));
+          }
+          if (event === "jump" && level.dark && !mutedRef.current) playSound("dog");
           if (event === "stomp") {
             burst(particles, "dust", at.x, at.y, 14);
             say(level.fight && world.bossRest > 0 ? `¡Toma! Le quedan ${world.bossHp}` : "¡Aplastado!");
@@ -182,7 +204,10 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
             say(`${memory.icon} ${memory.text}`);
           }
           if (event === "dog" && level.dog) say(`¡Encontraste a ${dogName}! Vida completa`);
-          if (event === "fall") {
+          if (event === "fall" && level.clock && world.clock === level.clock && taskCount(level) > 0) {
+            shake = 0.35;
+            say("⏳ ¡Otra vez desde el principio, jefa!");
+          } else if (event === "fall") {
             say(level.calm ? "¡Splash! 💦 Está fresquita" : pick(PICKUPS_UP));
             shake = 0.35;
             burst(particles, "fall", p.x + p.w / 2, p.y + p.h / 2, 22);
@@ -267,7 +292,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
           <button {...touch("left")} aria-label="Izquierda">◀</button>
           <button {...touch("right")} aria-label="Derecha">▶</button>
         </div>
-        <button className="jump" {...touch("jump")}>{level.flip ? "VOLTEA" : level.swim ? "NADA" : "SALTA"}</button>
+        <button className="jump" {...touch("jump")}>{level.cannons ? "¡PUM!" : level.dark ? "GUAU" : level.flip ? "VOLTEA" : level.swim ? "NADA" : "SALTA"}</button>
       </div>
       {!ready && !paused && !told && (
         <Scene
@@ -291,6 +316,7 @@ export function GameScreen({ level, hero, isLast, character, onWin, onExit }: Pr
             ) : (
               level.drive && <p className="keys">{TOUCH ? "SALTA brinca · ▶ acelera · ◀ frena" : "Salta: espacio · Acelera: → · Frena: ←"}</p>
             )}
+            {level.star && <p className="keys">Juegas con {shortName(level.star)}{level.buddy && ` y ${level.buddy}`}</p>}
             {level.tip && <p className="keys">{level.tip}</p>}
             {level.doubleJump && <p className="keys">Tienes doble salto</p>}
             {level.dog && <p className="keys">🐾 {dogName} te espera en este nivel</p>}
