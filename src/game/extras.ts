@@ -207,11 +207,11 @@ export const EXTRAS: Level[] = [
     winds: [
       { x: 620, y: 120, w: 200, h: 540, ax: 0, ay: -2900 },
       { x: 1530, y: 70, w: 210, h: 590, ax: 0, ay: -2900 },
-      { x: 1950, y: 60, w: 430, h: 500, ax: 150, ay: -1150 },
+      { x: 1950, y: 200, w: 480, h: 460, ax: 150, ay: -2900 },
       { x: 3060, y: 60, w: 190, h: 600, ax: 0, ay: -2900 },
       { x: 3390, y: 60, w: 200, h: 600, ax: 0, ay: -2900 },
     ],
-    hazards: [hazard("bird", 2170, 120, 20, { axis: "y", range: 50, period: 2.8 }), hazard("bird", 4150, 300, 20, { axis: "x", range: 80, period: 2.6 })],
+    hazards: [hazard("bird", 2170, 40, 20, { axis: "y", range: 40, period: 2.8 }), hazard("bird", 4150, 300, 20, { axis: "x", range: 80, period: 2.6 })],
     runes: [
       { x: 720, y: 160 }, { x: 960, y: 150 }, { x: 1635, y: 120 },
       { x: 2170, y: 260 }, { x: 3155, y: 130 }, { x: 3730, y: 100 },
