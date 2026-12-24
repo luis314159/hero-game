@@ -72,12 +72,24 @@ const electro: Theme = {
   sky: ["#020812", "#062a33", "#0b5a52"], ridge: "#04161c", trees: ["#0a3a44", "#0f5560"],
   grass: "#39ffcf", soil: "#071c22", decoration: "stage", weather: "embers",
 };
+const space: Theme = {
+  sky: ["#04021a", "#1c0f4a", "#4a1c6e"], ridge: "#120a30", trees: ["#2a1760", "#3a2080"],
+  grass: "#7df2ff", soil: "#160c36", decoration: "space", weather: "stars",
+};
+const city: Theme = {
+  sky: ["#04101f", "#12305a", "#7a2a8a"], ridge: "#0a1530", trees: ["#101c3c", "#182a55"],
+  grass: "#00e5ff", soil: "#0b1022", decoration: "city", weather: "rain",
+};
+const matrix: Theme = {
+  sky: ["#000500", "#021a08", "#063815"], ridge: "#02120a", trees: ["#0b5a25", "#0f7a32"],
+  grass: "#39ff6a", soil: "#031007", decoration: "matrix", weather: "none",
+};
 const circus: Theme = {
   sky: ["#6ec6ff", "#bfe6ff", "#fff0c9"], ridge: "#8fd48a", trees: ["#e8485a", "#2f8fd8"],
   grass: "#ffcf4d", soil: "#a4436a", decoration: "circus", weather: "none",
 };
 
-export const LEVELS: Level[] = [
+const ALL: Level[] = [
   {
     id: 1, dog: { name: "Yuuki", x: 2560 }, name: "La Cumbre de los Pinos", virtue: "Valentía", hint: "Corre y salta",
     verse: "«Esfuérzate y sé valiente» — Josué 1:9",
@@ -253,7 +265,7 @@ export const LEVELS: Level[] = [
     signs: [{ x: 420, y: GROUND_Y, text: "¡Acelera →!" }],
   },
   {
-    id: 10, name: "Fany varada", virtue: "Servicio", hint: "Su Fit la dejó en la carretera. ¡Llega por ella!",
+    id: 10, name: "Fany ponchada", virtue: "Servicio", hint: "Se ponchó en la carretera de noche. ¡Ve por ella!",
     verse: "«Sobrellevad los unos las cargas de los otros» — Gálatas 6:2",
     width: 6200, flagX: 5900, theme: rally, drive: 430, goal: "fit",
     thorns: [{ x: 900, w: 34 }, { x: 2100, w: 60 }, { x: 3900, w: 34 }, { x: 4900, w: 34 }],
@@ -383,4 +395,83 @@ export const LEVELS: Level[] = [
     ],
     signs: [{ x: 320, y: GROUND_Y, text: "¡CORRE!" }],
   },
+  {
+    id: 18, name: "El Nahual Gigante", virtue: "Valor", hint: "JEFE: corre con Fany y no voltees",
+    verse: "«Jehová es mi luz y mi salvación; ¿de quién temeré?» — Salmos 27:1",
+    width: 6400, flagX: 6160, theme: night, doubleJump: true, companion: true,
+    chase: 195, chaser: "nahual", boss: 2.4, thorns: [{ x: 800, w: 70 }, { x: 3100, w: 80 }, { x: 5300, w: 70 }],
+    platforms: [
+      ground(-120, 1300), ledge(1300, 380, 150, "crumble"), ledge(1570, 320, 150, "crumble"),
+      ground(1840, 700), spring(2450), ledge(2840, 280, 160), ground(3000, 800),
+      mover(3950, 360, 150, "x", 80, 2.8), ledge(4270, 320, 140, "crumble"), ground(4540, 1980),
+    ],
+    hazards: [hazard("rock", 2200, 436, 24), hazard("rock", 4900, 436, 24)],
+    runes: [
+      { x: 835, y: 300 }, { x: 1645, y: 250 }, { x: 2200, y: 300 },
+      { x: 3135, y: 300 }, { x: 4340, y: 250 }, { x: 5335, y: 300 },
+    ],
+    signs: [{ x: 320, y: GROUND_Y, text: "¡CORRE, FANY!" }],
+  },
+  {
+    id: 19, name: "Carrera contra el OVNI", virtue: "Gozo", hint: "El Civic vuela. ¡Gánale al alien!",
+    verse: "«Corred de tal manera que lo obtengáis» — 1 Corintios 9:24",
+    width: 7600, flagX: 7300, theme: space, drive: 430, flying: true, passenger: true,
+    rival: 385, gravity: 0.55, thorns: [], platforms: [],
+    hazards: [
+      hazard("meteor", 1100, 120, 30), hazard("meteor", 1800, 340, 34),
+      hazard("meteor", 2600, 220, 30, { axis: "y", range: 140, period: 3 }),
+      hazard("meteor", 3500, 90, 36), hazard("meteor", 3560, 380, 36),
+      hazard("meteor", 4500, 230, 32, { axis: "y", range: 160, period: 2.4 }),
+      hazard("meteor", 5400, 340, 40), hazard("meteor", 6200, 140, 40),
+      hazard("meteor", 6800, 250, 30, { axis: "y", range: 130, period: 2 }),
+    ],
+    runes: [
+      { x: 900, y: 250 }, { x: 1800, y: 180 }, { x: 2900, y: 320 },
+      { x: 3530, y: 235 }, { x: 5000, y: 130 }, { x: 6200, y: 300 },
+    ],
+    signs: [],
+  },
+  {
+    id: 20, name: "Ciudad 2099", virtue: "Sabiduría", hint: "Futuro, neón y drones",
+    verse: "«Si alguno de vosotros tiene falta de sabiduría, pídala a Dios» — Santiago 1:5",
+    width: 5200, flagX: 4960, theme: city, doubleJump: true, thorns: [{ x: 1700, w: 70 }],
+    platforms: [
+      ground(-120, 700), mover(700, 370, 140, "x", 90, 2.6), ledge(1000, 290, 140),
+      ground(1360, 620), spring(2050), ledge(2420, 220, 140), mover(2720, 300, 140, "y", 90, 2.2),
+      ground(3020, 420), ledge(3560, 370, 120, "crumble"), ledge(3790, 300, 120, "crumble"),
+      mover(4040, 320, 130, "x", 90, 2.2), ground(4340, 960),
+    ],
+    hazards: [
+      hazard("drone", 1500, 330, 24, { axis: "y", range: 90, period: 2 }),
+      hazard("drone", 3200, 410, 24, { axis: "x", range: 100, period: 2.2 }),
+      hazard("drone", 4600, 330, 24, { axis: "y", range: 100, period: 1.8 }),
+    ],
+    runes: [
+      { x: 770, y: 290 }, { x: 1735, y: 300 }, { x: 2490, y: 140 },
+      { x: 3200, y: 300 }, { x: 3850, y: 220 }, { x: 4600, y: 390 },
+    ],
+    signs: [{ x: 300, y: GROUND_Y, text: "Año 2099" }],
+  },
+  {
+    id: 21, name: "La Matriz", virtue: "Enfoque", hint: "Súper velocidad dentro de la computadora",
+    verse: "«Pon tus ojos en lo que está delante» — Proverbios 4:25",
+    width: 6000, flagX: 5760, theme: matrix, doubleJump: true, turbo: 1.45, gravity: 0.85,
+    thorns: [{ x: 700, w: 80 }, { x: 2300, w: 90 }, { x: 4600, w: 90 }],
+    platforms: [
+      ground(-120, 1100), spring(1100), ledge(1520, 270, 200, "crumble"), ground(1960, 800),
+      ledge(2900, 360, 160, "crumble"), ledge(3190, 300, 160, "crumble"), mover(3500, 330, 160, "x", 110, 2),
+      ground(3850, 1100), spring(5060), ground(5450, 660),
+    ],
+    hazards: [hazard("drone", 4200, 340, 24, { axis: "y", range: 110, period: 1.6 })],
+    runes: [
+      { x: 740, y: 300 }, { x: 1600, y: 190 }, { x: 2345, y: 300 },
+      { x: 3260, y: 220 }, { x: 4645, y: 300 }, { x: 5180, y: 220 },
+    ],
+    signs: [{ x: 320, y: GROUND_Y, text: "01001000" }],
+  },
 ];
+
+/** Play order, by level id. */
+const ORDER = [1, 2, 3, 4, 5, 6, 7, 17, 8, 9, 13, 10, 18, 11, 19, 16, 14, 12, 20, 21, 15];
+
+export const LEVELS: Level[] = ORDER.map((id) => ALL.find((level) => level.id === id)!);

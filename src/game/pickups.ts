@@ -1,7 +1,7 @@
 /** Things found along the way, scattered over the solid ground of every level. */
 import type { Level } from "./types";
 
-export type PickupKind = "token" | "monster" | "asada" | "rosary" | "cross" | "weight" | "guitar" | "math" | "money" | "bat" | "spider";
+export type PickupKind = "token" | "monster" | "asada" | "rosary" | "cross" | "weight" | "guitar" | "math" | "money" | "communism" | "bat" | "spider" | "bible" | "book";
 
 export interface Pickup {
   x: number;
@@ -18,12 +18,15 @@ export const PICKUP_TEXT: Record<PickupKind, string> = {
   weight: "Pesas: ¡invencible!",
   guitar: "Guitarra: doble salto",
   math: "∫ π Σ: salto lunar",
-  money: "Capitalismo: −1 vida",
+  money: "¡Lana! +5 tokens",
+  communism: "Comunismo: −1 vida",
   bat: "Murciélago: a planear",
   spider: "Sentido arácnido: doble salto",
+  bible: "La Biblia: vida completa y escudo",
+  book: "Un buen libro: +3 tokens",
 };
 
-const ORDER: PickupKind[] = ["monster", "money", "rosary", "bat", "asada", "spider", "math", "money", "guitar", "weight", "money", "cross"];
+const ORDER: PickupKind[] = ["monster", "bible", "money", "communism", "book", "rosary", "bat", "asada", "spider", "math", "communism", "guitar", "weight", "communism", "cross"];
 const SPACING = 430;
 
 /** Deterministic layout: clear of the start, the finish, signs and obstacles. */
@@ -36,13 +39,20 @@ export function pickupsFor(level: Level): Pickup[] {
     (level.hazards ?? []).some((h) => Math.abs(h.x - x) < margin + (h.move?.axis === "x" ? h.move.range : 0));
 
   const list: Pickup[] = [];
+  if (level.flying) {
+    // Waves of tokens in the sky, with a Monster now and then.
+    for (let x = 500, i = 0; x < level.flagX - 200; x += 140, i++) {
+      list.push({ x, y: 240 + Math.sin(i / 2) * 120, kind: i % 12 === 11 ? "monster" : "token" });
+    }
+    return list;
+  }
   let next = level.id;
   for (const p of level.platforms) {
     if (p.type !== "ground") continue;
     for (let x = p.x + 160; x < p.x + p.w - 110; x += SPACING) {
       if (busy(x, 130)) continue;
       const kind = ORDER[next++ % ORDER.length];
-      list.push({ x, y: p.y - (kind === "money" ? 26 : 62), kind });
+      list.push({ x, y: p.y - (kind === "communism" ? 26 : 62), kind });
       // A short trail of tokens between power-ups.
       for (let i = 1; i <= 3; i++) {
         const tx = x + 105 + i * 46;

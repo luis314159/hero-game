@@ -82,6 +82,26 @@ function drawProp(ctx: Ctx, theme: Theme, x: number, base: number, h: number, co
     polygon(ctx, color, [[x - w / 2, base], [x - w * 0.34, base - h * 0.8], [x + w * 0.3, base - h * 0.8], [x + w / 2, base]]);
     ctx.fillStyle = "rgba(255,220,180,.18)";
     for (let n = 1; n < 4; n++) ctx.fillRect(x - w * 0.34, base - h * 0.8 + n * h * 0.15, w * 0.66, 5);
+  } else if (theme.decoration === "city") {
+    // Skyscraper with blinking windows.
+    const w = h * 0.34;
+    box(ctx, color, x - w / 2, base - h * 1.3, w, h * 1.3, 4);
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 3; col++) {
+        if (seeded(i * 97 + row * 7 + col) < 0.55) continue;
+        ctx.fillStyle = Math.sin(t * 2 + row + col * 3 + i) > 0.9 ? "#ff4fd8" : "rgba(0,229,255,.55)";
+        ctx.fillRect(x - w / 2 + 8 + col * (w / 3.3), base - h * 1.22 + row * h * 0.12, w / 7, h * 0.045);
+      }
+    }
+  } else if (theme.decoration === "matrix") {
+    // Falling code.
+    ctx.font = "700 16px monospace";
+    ctx.textAlign = "center";
+    for (let n = 0; n < 16; n++) {
+      const y = ((t * (90 + seeded(i) * 90) + n * 26 + seeded(i * 3) * 400) % 620) - 40;
+      ctx.fillStyle = `rgba(57,255,106,${0.08 + (n / 16) * 0.5})`;
+      ctx.fillText(seeded(i * 31 + n + Math.floor(t * 3)) > 0.5 ? "1" : "0", x, y);
+    }
   } else if (theme.decoration === "circus") {
     // Striped tent with a pennant.
     const w = h * 0.55;
@@ -237,6 +257,11 @@ function drawHazard(ctx: Ctx, h: Hazard, t: number): void {
     ctx.stroke();
     circle(ctx, "#e8485a", x, y, r);
     circle(ctx, "rgba(255,255,255,.55)", x - r * 0.35, y - r * 0.35, r * 0.2);
+  } else if (h.kind === "drone") {
+    box(ctx, "#2a3350", x - r, y - 9, r * 2, 18, 9);
+    for (const side of [-1, 1]) box(ctx, "#9fe8ff", x + side * r - 14, y - 17 + Math.sin(t * 40) * 1.5, 28, 3, 2);
+    circle(ctx, "rgba(255,60,80,.35)", x, y, 11 + Math.sin(t * 9) * 3);
+    circle(ctx, "#ff3c50", x, y, 5);
   } else if (h.kind === "clown") {
     // A plain, smiling circus clown head bouncing on a ball.
     for (const side of [-1, 1]) circle(ctx, "#ff8a2a", x + side * r * 0.85, y - 4, r * 0.42);
@@ -427,7 +452,13 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   if (level.drive) {
     ctx.translate(p.x + p.w / 2, feet);
     ctx.rotate(p.grounded ? 0 : Math.max(-0.2, Math.min(0.22, p.vy / 3200)));
-    drawCar(ctx, hero, p.x / 17, level.theme.photo === "forest");
+    if (level.flying) {
+      for (const x of [-52, 52]) {
+        polygon(ctx, "#59d8ff", [[x - 10, -4], [x, 24 + Math.sin(t * 30 + x) * 8], [x + 10, -4]]);
+        polygon(ctx, "#fff", [[x - 4, -4], [x, 10], [x + 4, -4]]);
+      }
+    }
+    drawCar(ctx, hero, p.x / 17, level.theme.photo === "forest", level.passenger);
   } else if (hero) {
     const running = p.grounded ? Math.min(1, Math.abs(p.vx) / RUN_SPEED) : 0;
     const bob = -Math.abs(Math.sin(p.runPhase)) * 6 * running;
@@ -440,7 +471,23 @@ export function drawWorld(ctx: Ctx, world: World, cam: Camera, hero: HTMLCanvasE
   }
   ctx.restore();
 
-  if (level.chaser === "nahual") drawNahual(ctx, world.chaseX + 24, 456, t);
+  if (level.rival) {
+    const y = 140 + Math.sin(t * 2.2) * 60;
+    const shown = Math.min(cam.x + cam.viewW - 70, Math.max(cam.x + 70, world.rivalX));
+    drawUfo(ctx, shown, y, t);
+    ctx.fillStyle = "#7df2a0";
+    ctx.font = "800 15px Archivo, sans-serif";
+    ctx.textAlign = "center";
+    const gap = Math.round((world.rivalX - p.x) / 10);
+    ctx.fillText(gap > 0 ? `Va ${gap} m adelante` : `Le ganas por ${-gap} m`, shown, y - 36);
+  }
+  if (level.chaser === "nahual") {
+    ctx.save();
+    ctx.translate(world.chaseX + 24, 456);
+    ctx.scale(level.boss ?? 1, level.boss ?? 1);
+    drawNahual(ctx, 0, 0, t);
+    ctx.restore();
+  }
   else if (level.chase) drawStorm(ctx, world.chaseX, cam, t);
   ctx.restore();
 }

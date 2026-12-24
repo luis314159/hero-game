@@ -54,7 +54,7 @@ export function drawFit(ctx: Ctx, t: number): void {
   ctx.restore();
 }
 
-export function drawCar(ctx: Ctx, hero: HTMLCanvasElement | null, spin: number, headlights: boolean): void {
+export function drawCar(ctx: Ctx, hero: HTMLCanvasElement | null, spin: number, headlights: boolean, passenger = false): void {
   if (headlights) {
     const beam = ctx.createLinearGradient(80, 0, 330, 0);
     beam.addColorStop(0, "rgba(255,244,190,.55)");
@@ -72,6 +72,12 @@ export function drawCar(ctx: Ctx, hero: HTMLCanvasElement | null, spin: number, 
     ctx.clip(new Path2D("M-56 -46 L-38 -62 Q-26 -66 -6 -66 Q14 -65 29 -55 L41 -46 Z"));
     ctx.drawImage(hero, 455, 0, 200, 200, -4, -70, 30, 30);
     ctx.restore();
+  }
+  // Fany in the back window: white cap and long hair.
+  if (passenger) {
+    path(ctx, "#6b3d24", "M-42 -63 Q-50 -52 -45 -46 L-27 -46 Q-24 -56 -30 -63 Z");
+    path(ctx, "#f0c3a2", "M-40 -56 a7 8 0 1 0 14 0 a7 8 0 1 0 -14 0 Z");
+    path(ctx, "#fff", "M-41 -60 Q-38 -69 -30 -67 Q-25 -66 -20 -60 L-27 -60 Z");
   }
   ctx.strokeStyle = "#f4f6f8";
   ctx.lineWidth = 3;

@@ -59,6 +59,9 @@ export interface World {
   grace: number;
   shield: boolean;
   dogFound: boolean;
+  rivalX: number;
+  /** When the current race attempt began. */
+  raceStart: number;
   /** The last pickup taken, for the on-screen message. */
   last: PickupKind | null;
 }
@@ -91,6 +94,8 @@ export function createWorld(level: Level): World {
     grace: 0,
     shield: false,
     dogFound: false,
+    rivalX: 150,
+    raceStart: 0,
     last: null,
   };
 }
@@ -130,7 +135,7 @@ function steer(world: World, input: Input, dt: number): void {
     const friction = (p.grounded ? 2400 : 260) * dt;
     p.vx = Math.abs(p.vx) <= friction ? 0 : p.vx - Math.sign(p.vx) * friction;
   }
-  const max = world.boost > 0 ? RUN_SPEED * 1.25 : RUN_SPEED;
+  const max = RUN_SPEED * (level.turbo ?? 1) * (world.boost > 0 ? 1.25 : 1);
   p.vx = Math.max(-max, Math.min(max, p.vx));
 }
 
@@ -169,7 +174,13 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
   // Jump buffering and coyote time make the controls forgiving.
   p.jumpBuffer = input.jumpPressed ? 0.14 : p.jumpBuffer - dt;
   p.coyote -= dt;
-  if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0)) {
+  if (level.flying) {
+    if (input.jumpPressed) {
+      p.vy = -360;
+      events.push("jump");
+    }
+    p.jumpBuffer = 0;
+  } else if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0)) {
     p.vy = -JUMP_SPEED;
     p.grounded = false;
     p.coyote = 0;
@@ -182,7 +193,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     events.push("jump");
   }
   // Variable jump height. Springs launch past the cut-off on purpose.
-  if (!input.jump && p.vy < -260 && p.vy >= -JUMP_SPEED) p.vy += gravity * 1.9 * dt;
+  if (!level.flying && !input.jump && p.vy < -260 && p.vy >= -JUMP_SPEED) p.vy += gravity * 1.9 * dt;
   p.vy = Math.min(p.vy + gravity * dt, 980);
 
   const wasGrounded = p.grounded;
@@ -216,6 +227,15 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
       p.vy = 10;
     }
   });
+
+  // Flying levels have an invisible floor and ceiling.
+  if (level.flying) {
+    const clamped = Math.max(20, Math.min(440 - p.h, p.y));
+    if (clamped !== p.y) {
+      p.y = clamped;
+      p.vy = 0;
+    }
+  }
 
   const center = p.x + p.w / 2;
   const nearThorns = (behind: number, ahead: number): boolean =>
@@ -275,7 +295,7 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     if (Math.hypot(dx, dy) > 18) return;
     world.taken.add(index);
     world.last = item.kind;
-    if (item.kind === "money") {
+    if (item.kind === "communism") {
       if (world.strong > 0 || world.grace > 0) return;
       events.push("hurt");
       world.grace = 1.2;
@@ -285,6 +305,12 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     }
     events.push("pickup");
     if (item.kind === "token") world.tokens += 1;
+    else if (item.kind === "money") world.tokens += 5;
+    else if (item.kind === "book") world.tokens += 3;
+    else if (item.kind === "bible") {
+      world.hearts = MAX_HEARTS;
+      world.shield = true;
+    }
     else if (item.kind === "monster") world.boost = 4;
     else if (item.kind === "asada") world.hearts = Math.min(MAX_HEARTS, world.hearts + 1);
     else if (item.kind === "rosary" || item.kind === "cross") world.shield = true;
@@ -307,12 +333,29 @@ export function step(world: World, input: Input, dt: number): GameEvent[] {
     hit = false;
   }
 
-  if (p.y > FALL_LIMIT || hit || caught || world.hearts <= 0) {
+  // A crash in the air costs speed and a life, without going back.
+  if (level.flying && hit) {
+    world.falls += 1;
+    world.hearts -= 1;
+    world.grace = 1.5;
+    p.vx = 120;
+    events.push("hurt");
+    hit = false;
+  }
+  let lost = false;
+  if (level.rival) {
+    world.rivalX = 150 + level.rival * Math.max(0, world.time - world.raceStart - 1);
+    lost = world.rivalX >= level.flagX && center < level.flagX;
+  }
+
+  if (p.y > FALL_LIMIT || hit || caught || lost || world.hearts <= 0) {
     world.falls += 1;
     world.hearts -= 1;
     // Out of lives: back to the beginning of the level.
-    if (world.hearts <= 0) {
+    if (world.hearts <= 0 || lost) {
       world.hearts = MAX_HEARTS;
+      world.raceStart = world.time;
+      world.rivalX = 150;
       p.safeX = 150;
       p.safeY = GROUND_Y - p.h;
     }

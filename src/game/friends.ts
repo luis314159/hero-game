@@ -153,7 +153,7 @@ function spark(ctx: Ctx, color: string, r: number): void {
 
 export function drawPickup(ctx: Ctx, kind: PickupKind, x: number, y: number, t: number): void {
   ctx.save();
-  ctx.translate(x, y + (kind === "money" ? 0 : Math.sin(t * 3 + x) * 3));
+  ctx.translate(x, y + (kind === "communism" ? 0 : Math.sin(t * 3 + x) * 3));
   if (kind === "token") {
     ctx.scale(Math.abs(Math.cos(t * 2.5 + x)) * 0.6 + 0.4, 1);
     dot(ctx, "#d97757", 0, 0, 11);
@@ -161,7 +161,7 @@ export function drawPickup(ctx: Ctx, kind: PickupKind, x: number, y: number, t: 
     ctx.restore();
     return;
   }
-  dot(ctx, kind === "money" ? `rgba(255,60,60,${0.3 + 0.15 * Math.sin(t * 6)})` : "rgba(255,255,255,.22)", 0, 0, 22);
+  dot(ctx, kind === "communism" ? `rgba(255,60,60,${0.3 + 0.15 * Math.sin(t * 6)})` : "rgba(255,255,255,.22)", 0, 0, 22);
   if (kind === "monster") {
     path(ctx, "#f7f8fa", "M-8 -15 h16 v30 h-16 Z");
     path(ctx, "#b9c2cc", "M-8 -15 h16 v4 h-16 Z M-8 11 h16 v4 h-16 Z");
@@ -182,6 +182,15 @@ export function drawPickup(ctx: Ctx, kind: PickupKind, x: number, y: number, t: 
   } else if (kind === "weight") {
     path(ctx, "#8b909c", "M-14 -2 h28 v4 h-28 Z");
     path(ctx, "#1b1d23", "M-16 -10 h6 v20 h-6 Z M10 -10 h6 v20 h-6 Z M-10 -7 h4 v14 h-4 Z M6 -7 h4 v14 h-4 Z");
+  } else if (kind === "bible") {
+    path(ctx, "#5a2e1a", "M-12 -15 h24 v30 h-24 Z");
+    path(ctx, "#f4ead2", "M-9 11 h19 v3 h-19 Z");
+    path(ctx, "#ffd166", "M-2 -10 h4 v5 h5 v4 h-5 v11 h-4 v-11 h-5 v-4 h5 Z");
+  } else if (kind === "book") {
+    path(ctx, "#2f6fd0", "M-13 6 h26 v7 h-26 Z");
+    path(ctx, "#e8485a", "M-11 -2 h24 v7 h-24 Z");
+    path(ctx, "#3fae6a", "M-13 -10 h22 v7 h-22 Z");
+    path(ctx, "#fff", "M-10 -8 h16 v2 h-16 Z M-8 0 h18 v2 h-18 Z M-10 8 h20 v2 h-20 Z");
   } else if (kind === "bat") {
     drawBat(ctx, 0, 0, 1, t * 9, "#141026");
   } else if (kind === "spider") {
@@ -197,11 +206,11 @@ export function drawPickup(ctx: Ctx, kind: PickupKind, x: number, y: number, t: 
     dot(ctx, "#2f5fd0", 0, -1, 6);
     dot(ctx, "#111", 0, 7, 3);
   } else {
-    ctx.fillStyle = kind === "money" ? "#57e07c" : "#fff";
+    ctx.fillStyle = kind === "money" ? "#57e07c" : kind === "communism" ? "#ff3b30" : "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `900 ${kind === "money" ? 30 : 19}px Archivo, sans-serif`;
-    ctx.fillText(kind === "money" ? "$" : "∫πΣ", 0, 1);
+    ctx.font = `900 ${kind === "math" ? 19 : 30}px Archivo, "Segoe UI Symbol", sans-serif`;
+    ctx.fillText(kind === "money" ? "$" : kind === "communism" ? "☭" : "∫πΣ", 0, 1);
   }
   ctx.restore();
 }

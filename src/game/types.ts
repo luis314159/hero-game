@@ -22,7 +22,7 @@ export interface Hazard {
   x: number;
   y: number;
   r: number;
-  kind: "rock" | "weight" | "meteor" | "speaker" | "clown" | "balloon";
+  kind: "rock" | "weight" | "meteor" | "speaker" | "clown" | "balloon" | "drone";
   move?: { axis: "x" | "y"; range: number; period: number };
 }
 
@@ -32,7 +32,7 @@ export interface Theme {
   trees: [string, string];
   grass: string;
   soil: string;
-  decoration: "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "canyon" | "none";
+  decoration: "pine" | "cactus" | "stage" | "gym" | "space" | "circus" | "canyon" | "city" | "matrix" | "none";
   weather: "none" | "snow" | "rain" | "stars" | "embers";
   /** Real photo used as the far background. */
   photo?: "lake" | "forest";
@@ -74,6 +74,16 @@ export interface Level {
   companion?: boolean;
   /** Draw the collectibles as little aliens. */
   aliens?: boolean;
+  /** The car flies: every jump press is a flap. */
+  flying?: boolean;
+  /** Speed of a rival who must not reach the finish first. */
+  rival?: number;
+  /** Fany rides in the car. */
+  passenger?: boolean;
+  /** Size of the chasing Nahual. */
+  boss?: number;
+  /** Running speed multiplier. */
+  turbo?: number;
   /** One line shown on the level card. */
   hint: string;
 }

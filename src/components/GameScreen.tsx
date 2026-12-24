@@ -142,7 +142,7 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
           }
           if (event === "hurt") {
             shake = 0.3;
-            say(world.last === "money" ? PICKUP_TEXT.money : "¡El escudo te salvó!");
+            say(level.flying ? "¡Choque!" : world.last === "communism" ? PICKUP_TEXT.communism : "¡El escudo te salvó!");
           }
           if (event === "dog" && level.dog) say(`¡Encontraste a ${level.dog.name}! Vida completa`);
           if (event === "fall") {
@@ -226,7 +226,11 @@ export function GameScreen({ level, hero, isLast, onWin, onExit }: Props) {
             <small className="virtue">{level.virtue}</small>
             <h2>{number}. {level.name}</h2>
             <p>{level.hint}</p>
-            {level.drive && <p className="keys">Salta: espacio · Acelera: → · Frena: ←</p>}
+            {level.flying ? (
+              <p className="keys">Toca espacio varias veces para volar · → acelera</p>
+            ) : (
+              level.drive && <p className="keys">Salta: espacio · Acelera: → · Frena: ←</p>
+            )}
             {level.doubleJump && <p className="keys">Tienes doble salto</p>}
             {level.dog && <p className="keys">🐾 {level.dog.name} te espera en este nivel</p>}
             <button className="big" onClick={(e) => { e.currentTarget.blur(); start(); }}>¡Vamos!</button>
