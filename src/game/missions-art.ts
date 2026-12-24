@@ -36,7 +36,7 @@ export function drawAlarm(ctx: Ctx, h: Hazard, t: number): void {
 function drawBox(ctx: Ctx, x: number, y: number): void {
   box(ctx, "#c98f52", x - 21, y - 24, 42, 24, 3);
   box(ctx, "#e8b878", x - 4, y - 24, 8, 24);
-  label(ctx, "Itzha", x, y - 11, 12, "#4a2a14");
+  label(ctx, "Ithza", x, y - 11, 12, "#4a2a14");
 }
 
 /** Seven-pointed star piñata hanging from a rope. */

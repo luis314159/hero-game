@@ -138,8 +138,8 @@ export const STORY: Record<number, { intro: Line[]; outro: Line[] }> = {
     outro: [["adela", "¡Las encontramos! Lobito, eres mi favorito."], ["luis", "¿Y yo?"], ["adela", "Tú no encontraste nada, menso."]],
   },
   32: {
-    intro: [["fany", "Llegó un pedido grande para Itzha. ¡Qué emoción!"], ["luis", "¿Para cuándo?"], ["fany", "Para hace cinco minutos."], ["luis", "…Te detengo la puerta."]],
-    outro: [["fany", "¡Todo entregado! Itzha no falla."], ["luis", "Estoy orgulloso de ti, jefa. ❤"], ["fany", "Acaba de llegar otro pedido. Es del doble."]],
+    intro: [["fany", "Llegó un pedido grande para Ithza. ¡Qué emoción!"], ["luis", "¿Para cuándo?"], ["fany", "Para hace cinco minutos."], ["luis", "…Te detengo la puerta."]],
+    outro: [["fany", "¡Todo entregado! Ithza no falla."], ["luis", "Estoy orgulloso de ti, jefa. ❤"], ["fany", "Acaba de llegar otro pedido. Es del doble."]],
   },
   33: {
     intro: [["luis", "Un espresso y un taco, por favor."], ["narrador", "Nadie leyó la letra chiquita del menú. Ni la grandota."]],

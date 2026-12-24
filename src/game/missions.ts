@@ -74,7 +74,7 @@ export const MISSIONS: Level[] = [
     signs: [{ x: 280, y: GROUND, text: "¿Y mis llaves?" }],
   },
   {
-    id: 32, name: "El Pedido Imposible", virtue: "Esfuerzo", hint: "Fany entrega todo lo de Itzha antes de que se acabe el reloj",
+    id: 32, name: "El Pedido Imposible", virtue: "Esfuerzo", hint: "Fany entrega todo lo de Ithza antes de que se acabe el reloj",
     tip: "Cada entrega te regala segundos. Si llega a cero, empiezas otra vez",
     verse: "«Considera los caminos de su casa» — Proverbios 31:27",
     width: 5600, flagX: 5340, theme: barrio, star: "fany", doubleJump: true, gate: 5180, clock: 18, bonus: 7,
@@ -91,13 +91,13 @@ export const MISSIONS: Level[] = [
       { x: 2240, y: 190, text: "Entrega aérea. Cinco estrellas ⭐" },
       { x: 2860, y: GROUND, text: "«Ya no lo quiero.» ¿CÓMO QUE YA NO?" },
       { x: 3950, y: GROUND, text: "Pagó con puro cambio 🪙" },
-      { x: 4900, y: GROUND, text: "¡ÚLTIMA CAJA! ¡Itzha lo logró!" },
+      { x: 4900, y: GROUND, text: "¡ÚLTIMA CAJA! ¡Ithza lo logró!" },
     ],
     runes: [
       { x: 1020, y: 290 }, { x: 1320, y: 300 }, { x: 1975, y: 260 },
       { x: 2590, y: 300 }, { x: 3390, y: 240 }, { x: 4270, y: 230 },
     ],
-    signs: [{ x: 260, y: GROUND, text: "Itzha ♥" }],
+    signs: [{ x: 260, y: GROUND, text: "Ithza ♥" }],
   },
   {
     id: 33, name: "Chiquito y Grandote", virtue: "Humildad", hint: "Un café te encoge, un taco te hace GIGANTE",

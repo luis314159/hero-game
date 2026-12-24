@@ -23,7 +23,7 @@ export const AWARDS: Award[] = [
   { icon: "🤖", name: "Chatarrero", how: "Vence al Robo-Nahual", won: (p) => passed(p, [29]) },
   { icon: "🌷", name: "Ramo completo", how: "Junta los 6 tulipanes del Canalito", won: (p) => p.best[30] === 6 },
   { icon: "🔑", name: "Detective canino", how: "Encuentra las llaves de Adela", won: (p) => passed(p, [31]) },
-  { icon: "📦", name: "Envío exprés", how: "Entrega todo lo de Itzha a tiempo", won: (p) => passed(p, [32]) },
+  { icon: "📦", name: "Envío exprés", how: "Entrega todo lo de Ithza a tiempo", won: (p) => passed(p, [32]) },
   { icon: "🌮", name: "Talla única", how: "Termina Chiquito y Grandote", won: (p) => passed(p, [33]) },
   { icon: "🔦", name: "Lamparita con patas", how: "Cruza el Apagón sin caerte", won: (p) => Boolean(p.clean[36]) },
   { icon: "🥩", name: "Término medio", how: "Sal de la parrilla sin caerte", won: (p) => Boolean(p.clean[37]) },

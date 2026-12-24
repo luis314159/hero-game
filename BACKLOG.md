@@ -10,7 +10,7 @@ El Mundo al Revés, Bajo la Laguna, Noche de Cine, Dentro del GPU, Examen de Cá
 Trineo de la Manada, Cielo de Papalotes, El Robo-Nahual y El Canalito.
 
 ## Misiones de la familia hechas (niveles 31 a 40)
-Las Llaves de la Mensa, El Pedido Imposible (Itzha), Chiquito y Grandote, Bala de Cañón, Lunes 6 a. m.,
+Las Llaves de la Mensa, El Pedido Imposible (Ithza), Chiquito y Grandote, Bala de Cañón, Lunes 6 a. m.,
 Apagón, La Carne Asada, El Control de la Mensa, Tu Propia Sombra y La Posada.
 
 ## Ideas sueltas
